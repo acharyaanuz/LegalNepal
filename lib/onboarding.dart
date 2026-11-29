@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../widgets/common_widgets.dart';
+import 'login.dart';
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({Key? key}) : super(key: key);
+  const OnboardingScreen({super.key});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -12,24 +14,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _pageIndex = 0;
 
-  final List<Map<String, String>> _slides = [
-    {
-      'title': 'Find the Right Lawyer',
-      'desc': 'Discover lawyers based on your legal needs.',
-    },
-    {
-      'title': 'Understand Your Rights',
-      'desc': 'Explore basic legal information and procedures.',
-    },
-    {
-      'title': 'Get Legal Consultation',
-      'desc': 'Submit consultation requests conveniently.',
-    },
+  final List<OnboardingSlide> _slides = [
+    OnboardingSlide(
+      title: 'Find the Right Lawyer',
+      description: 'Discover verified lawyers based on your legal needs, location, and budget.',
+      icon: Icons.search,
+      gradient: AppGradients.heroGradient,
+      illustration: Icons.person_search,
+    ),
+    OnboardingSlide(
+      title: 'Understand Your Rights',
+      description: 'Explore easy-to-understand legal guides and resources for common legal situations.',
+      icon: Icons.menu_book,
+      gradient: AppGradients.secondaryGradient,
+      illustration: Icons.school,
+    ),
+    OnboardingSlide(
+      title: 'Get Legal Consultation',
+      description: 'Book online or in-person consultations with qualified lawyers at transparent prices.',
+      icon: Icons.video_call,
+      gradient: AppGradients.accentGradient,
+      illustration: Icons.chat_bubble_outline,
+    ),
+    OnboardingSlide(
+      title: 'Stay Organized',
+      description: 'Save favorite lawyers, track consultation history, and manage your legal matters in one place.',
+      icon: Icons.folder,
+      gradient: LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFFA855F7)]),
+      illustration: Icons.favorite,
+    ),
   ];
 
   void _next() {
     if (_pageIndex < _slides.length - 1) {
-      _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+      _controller.nextPage(duration: const Duration(milliseconds: 400), curve: Curves.easeInOutCubic);
     } else {
       Navigator.pushReplacementNamed(context, '/login');
     }
@@ -40,12 +58,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: Column(
           children: [
+            // Skip button
+            Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextButton(
+                  onPressed: _skip,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textDark.withOpacity(0.7),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  ),
+                  child: Text('Skip', style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ),
+            // Page view
             Expanded(
               child: PageView.builder(
                 controller: _controller,
@@ -53,50 +92,129 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (index) => setState(() => _pageIndex = index),
                 itemBuilder: (context, index) {
                   final slide = _slides[index];
-                  return Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Placeholder illustration
-                        Icon(Icons.account_balance, size: 120, color: AppColors.primary),
-                        const SizedBox(height: 30),
-                        Text(slide['title']!, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textDark), textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        Text(slide['desc']!, style: const TextStyle(fontSize: 16, color: AppColors.textDark), textAlign: TextAlign.center),
-                      ],
-                    ),
-                  );
+                  return _OnboardingPage(slide: slide, index: index);
                 },
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(_slides.length, (i) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: _pageIndex == i ? 12 : 8,
-                height: _pageIndex == i ? 12 : 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _pageIndex == i ? AppColors.primary : Colors.grey,
-                ),
-              )),
-            ),
-            const SizedBox(height: 20),
+            // Indicators & buttons
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              child: Column(
                 children: [
-                  TextButton(onPressed: _skip, child: const Text('Skip')),
-                  ElevatedButton(onPressed: _next, child: Text(_pageIndex == _slides.length - 1 ? 'Get Started' : 'Next')),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(_slides.length, (i) => AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: _pageIndex == i ? 24 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        color: _pageIndex == i ? AppColors.primary : AppColors.borderLight,
+                      ),
+                    )),
+                  ),
+                  const SizedBox(height: 32),
+                  Row(
+                    children: [
+                      if (_pageIndex > 0)
+                        Expanded(
+                          child: AppSecondaryButton(
+                            label: 'Back',
+                            onPressed: () => _controller.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut),
+                            fullWidth: true,
+                          ),
+                        )
+                      else
+                        const Expanded(child: SizedBox()),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: AppPrimaryButton(
+                          label: _pageIndex == _slides.length - 1 ? 'Get Started' : 'Next',
+                          onPressed: _next,
+                          icon: _pageIndex == _slides.length - 1 ? Icons.arrow_forward : null,
+                          fullWidth: true,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class OnboardingSlide {
+  final String title;
+  final String description;
+  final IconData icon;
+  final LinearGradient gradient;
+  final IconData illustration;
+
+  OnboardingSlide({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.gradient,
+    required this.illustration,
+  });
+}
+
+class _OnboardingPage extends StatelessWidget {
+  final OnboardingSlide slide;
+  final int index;
+
+  const _OnboardingPage({required this.slide, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Illustration container
+          Container(
+            width: 180,
+            height: 180,
+            decoration: BoxDecoration(
+              gradient: slide.gradient,
+              borderRadius: BorderRadius.circular(40),
+              boxShadow: [
+                BoxShadow(
+                  color: slide.gradient.colors.first.withOpacity(0.4),
+                  blurRadius: 30,
+                  offset: const Offset(0, 15),
+                ),
+              ],
+            ),
+            child: Icon(slide.illustration, size: 80, color: AppColors.textWhite),
+          ),
+          const SizedBox(height: 40),
+          // Title
+          Text(
+            slide.title,
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: AppColors.textDark,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          // Description
+          Text(
+            slide.description,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: AppColors.textMedium,
+              height: 1.6,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

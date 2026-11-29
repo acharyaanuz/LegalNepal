@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme.dart';
+import '../widgets/common_widgets.dart';
 import '../models.dart';
+import 'login.dart';
+import 'services/auth_provider.dart';
 
 class UserProfileScreen extends StatefulWidget {
   const UserProfileScreen({super.key});
@@ -10,135 +14,357 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
-  // Sample user data
-  final User _user = User(
-    id: '1',
-    fullName: 'Ravi Kumar',
-    emailOrPhone: 'ravi.kumar@email.com',
-    role: 'client',
-  );
-
-  // Settings toggles
   bool _notificationsEnabled = true;
   bool _darkModeEnabled = false;
+  bool _biometricEnabled = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        backgroundColor: AppColors.primary,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: AppTopBar(
+        title: 'Profile',
+        showBackButton: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: Consumer<AuthProvider>(
+        builder: (context, auth, _) {
+          final user = auth.user;
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Profile header
+                Center(
+                  child: Column(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          CircleAvatar(
+                            radius: 56,
+                            backgroundColor: AppColors.primary.withOpacity(0.1),
+                            backgroundImage: user?.avatarUrl != null && user!.avatarUrl!.isNotEmpty
+                                ? NetworkImage(user.avatarUrl!)
+                                : null,
+                            child: (user?.avatarUrl == null || user!.avatarUrl!.isEmpty)
+                                ? Text(
+                                    user?.fullName.split(' ').map((n) => n[0]).take(2).join().toUpperCase() ?? 'U',
+                                    style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                  )
+                                : null,
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.backgroundWhite, width: 3),
+                              ),
+                              child: const Icon(Icons.edit, size: 18, color: AppColors.textWhite),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        user?.fullName ?? 'User',
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            user?.role == 'lawyer' ? Icons.gavel : Icons.person,
+                            size: 16,
+                            color: AppColors.textMedium,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            user?.role == 'lawyer' ? 'Lawyer' : 'Client',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textMedium),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        user?.emailOrPhone ?? '',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textMedium),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // Account section
+                _SectionHeader(title: 'Account'),
+                _SettingsTile(
+                  icon: Icons.edit_outlined,
+                  title: 'Edit Profile',
+                  subtitle: 'Update your personal information',
+                  onTap: () => _showEditProfileDialog(context, user),
+                ),
+                _SettingsTile(
+                  icon: Icons.lock_outline,
+                  title: 'Change Password',
+                  subtitle: 'Update your login credentials',
+                  onTap: () => _showChangePasswordDialog(context),
+                ),
+                _SettingsTile(
+                  icon: Icons.verified_user_outlined,
+                  title: 'Verify Identity',
+                  subtitle: 'Get verified to build trust',
+                  trailing: user?.role == 'lawyer' && !(user?.verified ?? false)
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text('Pending', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.warning)),
+                        )
+                      : user?.verified == true
+                          ? Icon(Icons.verified, color: AppColors.success, size: 20)
+                          : null,
+                  onTap: () {},
+                ),
+                const SizedBox(height: 8),
+                Divider(color: AppColors.borderLight),
+                const SizedBox(height: 8),
+
+                // Preferences section
+                _SectionHeader(title: 'Preferences'),
+                _SettingsTile(
+                  icon: Icons.notifications_outlined,
+                  title: 'Notifications',
+                  subtitle: 'Manage notification preferences',
+                  trailing: Switch(
+                    value: _notificationsEnabled,
+                    activeThumbColor: AppColors.primary,
+                    onChanged: (value) => setState(() => _notificationsEnabled = value),
+                  ),
+                  onTap: () => setState(() => _notificationsEnabled = !_notificationsEnabled),
+                ),
+                _SettingsTile(
+                  icon: Icons.dark_mode_outlined,
+                  title: 'Dark Mode',
+                  subtitle: 'Use dark theme',
+                  trailing: Switch(
+                    value: _darkModeEnabled,
+                    activeThumbColor: AppColors.primary,
+                    onChanged: (value) => setState(() => _darkModeEnabled = value),
+                  ),
+                  onTap: () => setState(() => _darkModeEnabled = !_darkModeEnabled),
+                ),
+                _SettingsTile(
+                  icon: Icons.fingerprint,
+                  title: 'Biometric Login',
+                  subtitle: 'Use fingerprint or face ID',
+                  trailing: Switch(
+                    value: _biometricEnabled,
+                    activeThumbColor: AppColors.primary,
+                    onChanged: (value) => setState(() => _biometricEnabled = value),
+                  ),
+                  onTap: () => setState(() => _biometricEnabled = !_biometricEnabled),
+                ),
+                _SettingsTile(
+                  icon: Icons.language_outlined,
+                  title: 'Language',
+                  subtitle: 'English',
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textLight),
+                  onTap: () {},
+                ),
+                const SizedBox(height: 8),
+                Divider(color: AppColors.borderLight),
+                const SizedBox(height: 8),
+
+                // Legal & Support section
+                _SectionHeader(title: 'Legal & Support'),
+                _SettingsTile(
+                  icon: Icons.article_outlined,
+                  title: 'Terms of Service',
+                  subtitle: 'Read our terms and conditions',
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy Policy',
+                  subtitle: 'How we protect your data',
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.help_outline,
+                  title: 'Help & Support',
+                  subtitle: 'Get help or contact us',
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.star_outline,
+                  title: 'Rate App',
+                  subtitle: 'Share your experience',
+                  onTap: () {},
+                ),
+                const SizedBox(height: 8),
+                Divider(color: AppColors.borderLight),
+                const SizedBox(height: 8),
+
+                // Danger zone
+                _SectionHeader(title: 'Danger Zone', color: AppColors.error),
+                _SettingsTile(
+                  icon: Icons.logout,
+                  title: 'Log Out',
+                  subtitle: 'Sign out of your account',
+                  iconColor: AppColors.error,
+                  textColor: AppColors.error,
+                  onTap: () => _showLogoutDialog(context, auth),
+                ),
+                _SettingsTile(
+                  icon: Icons.delete_outline,
+                  title: 'Delete Account',
+                  subtitle: 'Permanently delete your account and data',
+                  iconColor: AppColors.error,
+                  textColor: AppColors.error,
+                  onTap: () => _showDeleteAccountDialog(context),
+                ),
+
+                const SizedBox(height: 32),
+                // Version
+                Center(
+                  child: Text(
+                    'Version 1.0.0',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textLight),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Text(
+                    'LegalNepal © 2026',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textLight),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showEditProfileDialog(BuildContext context, User? user) {
+    final nameController = TextEditingController(text: user?.fullName ?? '');
+    final emailController = TextEditingController(text: user?.emailOrPhone ?? '');
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Edit Profile'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Profile header
-            Center(
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: AppColors.primary,
-                    child: const Icon(
-                      Icons.person,
-                      size: 50,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    _user.fullName,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _user.emailOrPhone,
-                    style: const TextStyle(fontSize: 14, color: AppColors.textDark),
-                  ),
-                ],
-              ),
+            AppTextField(
+              controller: nameController,
+              label: 'Full Name',
+              prefixIcon: Icons.person_outlined,
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 16),
+            AppTextField(
+              controller: emailController,
+              label: 'Email or Phone',
+              prefixIcon: Icons.email_outlined,
+              enabled: false,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: const Text('Profile updated successfully'), backgroundColor: AppColors.success),
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
 
-            // Account section
-            _buildSectionTitle('Account'),
-            _buildSettingTile(
-              icon: Icons.edit,
-              title: 'Edit Profile',
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-              onTap: () {
-                // Navigate to edit profile
-              },
-            ),
-            _buildSettingTile(
-              icon: Icons.lock,
-              title: 'Change Password',
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-              onTap: () {
-                // Navigate to change password
-              },
-            ),
-            _buildSettingTile(
-              icon: Icons.logout,
-              title: 'Log Out',
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-              onTap: () {
-                // Show logout confirmation
-                _showLogoutDialog();
-              },
-            ),
-            const Divider(height: 32),
+  void _showChangePasswordDialog(BuildContext context) {
+    final currentController = TextEditingController();
+    final newController = TextEditingController();
+    final confirmController = TextEditingController();
+    bool obscureCurrent = true;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
 
-            // Legal information section
-            _buildSectionTitle('Legal Information'),
-            _buildSettingTile(
-              icon: Icons.notifications,
-              title: 'Notifications',
-              trailing: Switch(
-                value: _notificationsEnabled,
-                activeThumbColor: AppColors.primary,
-                onChanged: (value) {
-                  setState(() => _notificationsEnabled = value);
-                },
-              ),
-              onTap: () {
-                // Toggle notifications on tap
-                setState(() => _notificationsEnabled = !_notificationsEnabled);
-              },
+    showDialog(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Change Password'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppTextField(
+                  controller: currentController,
+                  label: 'Current Password',
+                  prefixIcon: Icons.lock_outline,
+                  obscureText: obscureCurrent,
+                  suffixIcon: IconButton(
+                    icon: Icon(obscureCurrent ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setState(() => obscureCurrent = !obscureCurrent),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  controller: newController,
+                  label: 'New Password',
+                  prefixIcon: Icons.lock_outline,
+                  obscureText: obscureNew,
+                  suffixIcon: IconButton(
+                    icon: Icon(obscureNew ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setState(() => obscureNew = !obscureNew),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  controller: confirmController,
+                  label: 'Confirm New Password',
+                  prefixIcon: Icons.lock_outline,
+                  obscureText: obscureConfirm,
+                  suffixIcon: IconButton(
+                    icon: Icon(obscureConfirm ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setState(() => obscureConfirm = !obscureConfirm),
+                  ),
+                ),
+              ],
             ),
-            _buildSettingTile(
-              icon: Icons.dark_mode,
-              title: 'Dark Mode',
-              trailing: Switch(
-                value: _darkModeEnabled,
-                activeThumbColor: AppColors.primary,
-                onChanged: (value) {
-                  setState(() => _darkModeEnabled = value);
-                },
-              ),
-              onTap: () {
-                // Toggle dark mode on tap
-                setState(() => _darkModeEnabled = !_darkModeEnabled);
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () {
+                if (newController.text != confirmController.text) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: const Text('Passwords do not match'), backgroundColor: AppColors.error),
+                  );
+                  return;
+                }
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: const Text('Password changed successfully'), backgroundColor: AppColors.success),
+                );
               },
-            ),
-            const Divider(height: 32),
-
-            // App version
-            Center(
-              child: Text(
-                'Version 1.0.0',
-                style: const TextStyle(fontSize: 12, color: AppColors.textDark),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              child: const Text('Update'),
             ),
           ],
         ),
@@ -146,56 +372,115 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textDark,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSettingTile({
-    required IconData icon,
-    required String title,
-    Widget? trailing,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.primary),
-      title: Text(title),
-      trailing: trailing,
-      onTap: onTap,
-      subtitle: const Text(''),
-    );
-  }
-
-  void _showLogoutDialog() {
+  void _showLogoutDialog(BuildContext context, AuthProvider auth) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Log Out'),
         content: const Text('Are you sure you want to log out?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-              Navigator.pop(context); // Navigate back to login
+              await auth.logout();
+              if (context.mounted) {
+                Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+              }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             child: const Text('Log Out'),
           ),
         ],
       ),
+    );
+  }
+
+  void _showDeleteAccountDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Delete Account', style: TextStyle(color: AppColors.error)),
+        content: const Text('This action is irreversible. All your data, consultations, and saved lawyers will be permanently deleted.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: const Text('Account deletion requested'), backgroundColor: AppColors.error),
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final Color? color;
+
+  const _SectionHeader({required this.title, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: color ?? AppColors.textMedium,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final VoidCallback onTap;
+  final Color? iconColor;
+  final Color? textColor;
+
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+    required this.onTap,
+    this.iconColor,
+    this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: (iconColor ?? AppColors.primary).withOpacity(0.1),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: iconColor ?? AppColors.primary, size: 22),
+      ),
+      title: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        color: textColor ?? AppColors.textDark,
+      )),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
+      trailing: trailing ?? Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textLight),
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      minLeadingWidth: 0,
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import '../theme.dart';
+
+import 'theme.dart';
+import 'api_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({Key? key}) : super(key: key);
@@ -12,6 +14,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _obscurePassword = true;
   String _role = 'client';
+  bool _isLoading = false;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -21,14 +24,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _obscurePassword = !_obscurePassword);
   }
 
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
   void _switchRole(String role) {
     setState(() => _role = role);
   }
 
-  void _register() {
+  Future<void> _register() async {
     if (_formKey.currentState?.validate() ?? false) {
-      // Placeholder: after registration, go to home
-      Navigator.pushReplacementNamed(context, '/home');
+      setState(() => _isLoading = true);
+      try {
+        await ApiService.instance.register(
+          name: _nameController.text,
+          email: _emailController.text,
+          password: _passwordController.text,
+          role: _role,
+        );
+        if (mounted)
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            _role == 'lawyer' ? '/lawyer-dashboard' : '/home',
+            (_) => false,
+          );
+      } on ApiException catch (error) {
+        if (mounted)
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.message)));
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -69,16 +99,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   labelText: 'Full Name',
                   prefixIcon: Icon(Icons.person),
                 ),
-                validator: (value) => (value == null || value.isEmpty) ? 'Enter your name' : null,
+                validator: (value) =>
+                    (value == null || value.isEmpty) ? 'Enter your name' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _emailController,
                 decoration: const InputDecoration(
-                  labelText: 'Email or Phone',
+                  labelText: 'Email',
                   prefixIcon: Icon(Icons.email),
                 ),
-                validator: (value) => (value == null || value.isEmpty) ? 'Enter email or phone' : null,
+                validator: (value) => (value == null || !value.contains('@'))
+                    ? 'Enter a valid email address'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -88,16 +121,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   labelText: 'Password',
                   prefixIcon: const Icon(Icons.lock),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility
+                          : Icons.visibility_off,
+                    ),
                     onPressed: _togglePasswordVisibility,
                   ),
                 ),
-                validator: (value) => (value == null || value.length < 6) ? 'Password must be 6+ chars' : null,
+                validator: (value) => (value == null || value.length < 8)
+                    ? 'Password must be at least 8 characters'
+                    : null,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: _register,
-                child: const Text('Create Account'),
+                onPressed: _isLoading ? null : _register,
+                child: _isLoading
+                    ? const CircularProgressIndicator()
+                    : const Text('Create Account'),
               ),
               const SizedBox(height: 16),
               Row(

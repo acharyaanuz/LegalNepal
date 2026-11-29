@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import '../theme.dart';
-import '../models.dart';
+
+import 'theme.dart';
+import 'models.dart';
+import 'api_service.dart';
 
 class LawyerSearchScreen extends StatefulWidget {
   const LawyerSearchScreen({super.key});
@@ -13,58 +15,61 @@ class _LawyerSearchScreenState extends State<LawyerSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String? _selectedCategory;
   bool _isLoading = false;
+  String? _loadError;
+  bool _routeLoaded = false;
 
-  // Sample lawyers data
-  final List<Lawyer> _lawyers = [
-    Lawyer(
-      id: '1',
-      name: 'Adv. Anita Sharma',
-      specialization: 'Family Law',
-      experienceYears: 8,
-      location: 'Kathmandu',
-      languages: ['Nepali', 'English'],
-      fee: 3500,
-      verified: true,
-      avatarUrl: '',
-    ),
-    Lawyer(
-      id: '2',
-      name: 'Adv. Rajesh Patel',
-      specialization: 'Criminal Law',
-      experienceYears: 12,
-      location: 'Pokhara',
-      languages: ['Nepali', 'English', 'Hindi'],
-      fee: 5000,
-      verified: true,
-      avatarUrl: '',
-    ),
-    Lawyer(
-      id: '3',
-      name: 'Adv. Sita Karki',
-      specialization: 'Property Law',
-      experienceYears: 5,
-      location: 'Biratnagar',
-      languages: ['Nepali', 'English'],
-      fee: 3000,
-      verified: false,
-      avatarUrl: '',
-    ),
-    Lawyer(
-      id: '4',
-      name: 'Adv. Bishal Thapa',
-      specialization: 'Business Law',
-      experienceYears: 10,
-      location: 'Kathmandu',
-      languages: ['Nepali', 'English'],
-      fee: 4500,
-      verified: true,
-      avatarUrl: '',
-    ),
-  ];
+  List<Lawyer> _lawyers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLawyers();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_routeLoaded) {
+      _routeLoaded = true;
+      final query = ModalRoute.of(context)?.settings.arguments;
+      if (query is String) _searchController.text = query;
+    }
+  }
+
+  Future<void> _loadLawyers() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      _lawyers = await ApiService.instance.lawyers();
+    } on ApiException catch (error) {
+      _loadError = error.message;
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   List<Lawyer> get _filteredLawyers {
-    if (_selectedCategory == null || _selectedCategory == 'All') return _lawyers;
-    return _lawyers.where((lawyer) => lawyer.specialization == _selectedCategory).toList();
+    return _lawyers.where((lawyer) {
+      final matchesCategory = _selectedCategory == null ||
+          _selectedCategory == 'All' ||
+          lawyer.specialization.toLowerCase().contains(
+                _selectedCategory!.toLowerCase(),
+              );
+      final query = _searchController.text.trim().toLowerCase();
+      final matchesSearch = query.isEmpty ||
+          lawyer.name.toLowerCase().contains(query) ||
+          lawyer.specialization.toLowerCase().contains(query) ||
+          lawyer.location.toLowerCase().contains(query);
+      return matchesCategory && matchesSearch;
+    }).toList();
   }
 
   @override
@@ -88,7 +93,9 @@ class _LawyerSearchScreenState extends State<LawyerSearchScreen> {
               decoration: InputDecoration(
                 hintText: 'Search lawyers...',
                 prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
@@ -125,18 +132,33 @@ class _LawyerSearchScreenState extends State<LawyerSearchScreen> {
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : _filteredLawyers.isEmpty
-                    ? const Center(
-                        child: Text('No lawyers found. Try different search criteria.'),
+                : _loadError != null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_loadError!, textAlign: TextAlign.center),
+                            TextButton(
+                              onPressed: _loadLawyers,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
                       )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16.0),
-                        itemCount: _filteredLawyers.length,
-                        itemBuilder: (context, index) {
-                          final lawyer = _filteredLawyers[index];
-                          return _LawyerCard(lawyer: lawyer);
-                        },
-                      ),
+                    : _filteredLawyers.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'No lawyers found. Try different search criteria.',
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(16.0),
+                            itemCount: _filteredLawyers.length,
+                            itemBuilder: (context, index) {
+                              final lawyer = _filteredLawyers[index];
+                              return _LawyerCard(lawyer: lawyer);
+                            },
+                          ),
           ),
         ],
       ),
@@ -173,9 +195,8 @@ class _LawyerCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          // Navigate to lawyer detail screen
-        },
+        onTap: () =>
+            Navigator.pushNamed(context, '/consultations', arguments: lawyer),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Row(
@@ -211,19 +232,25 @@ class _LawyerCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           '${lawyer.experienceYears} years experience',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textDark),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textDark,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
                       lawyer.specialization,
-                      style: const TextStyle(fontSize: 12, color: AppColors.secondary),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.secondary,
+                      ),
                     ),
                   ],
                 ),
               ),
-              // Fee and verified badge
+              // Fee, save action, and verification status
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -237,10 +264,28 @@ class _LawyerCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   if (lawyer.verified)
-                    Text(
+                    const Text(
                       'Verified',
-                      style: TextStyle(fontSize: 8, color: Colors.white),
+                      style: TextStyle(fontSize: 10, color: AppColors.primary),
                     ),
+                  IconButton(
+                    tooltip: 'Save lawyer',
+                    icon: const Icon(Icons.bookmark_add_outlined),
+                    onPressed: () async {
+                      try {
+                        await ApiService.instance.addFavouriteLawyer(lawyer.id);
+                        if (context.mounted)
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Lawyer saved.')),
+                          );
+                      } on ApiException catch (error) {
+                        if (context.mounted)
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(error.message)),
+                          );
+                      }
+                    },
+                  ),
                 ],
               ),
             ],

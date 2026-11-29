@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import '../theme.dart';
+
+import 'theme.dart';
+import 'api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -11,7 +13,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _obscurePassword = true;
-  String _role = 'client'; // client or lawyer
+  bool _isLoading = false;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -20,18 +22,32 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _obscurePassword = !_obscurePassword);
   }
 
-  void _switchRole(String role) {
-    setState(() => _role = role);
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
-  void _login() {
+  Future<void> _login() async {
     if (_formKey.currentState?.validate() ?? false) {
-      // Simple navigation based on role
-      if (_role == 'client') {
-        Navigator.pushReplacementNamed(context, '/home');
-      } else {
-        // For now, reuse same home – later replace with lawyer dashboard
-        Navigator.pushReplacementNamed(context, '/home');
+      setState(() => _isLoading = true);
+      try {
+        final user = await ApiService.instance.loginAndGetUser(
+          _emailController.text,
+          _passwordController.text,
+        );
+        if (mounted)
+          Navigator.pushReplacementNamed(
+            context,
+            user['role'] == 'lawyer' ? '/lawyer-dashboard' : '/home',
+          );
+      } on ApiException catch (error) {
+        if (mounted)
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.message)));
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
       }
     }
   }
@@ -49,31 +65,15 @@ class _LoginScreenState extends State<LoginScreen> {
           key: _formKey,
           child: ListView(
             children: [
-              // Role selector
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Client'),
-                    selected: _role == 'client',
-                    onSelected: (_) => _switchRole('client'),
-                  ),
-                  const SizedBox(width: 12),
-                  ChoiceChip(
-                    label: const Text('Lawyer'),
-                    selected: _role == 'lawyer',
-                    onSelected: (_) => _switchRole('lawyer'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
               TextFormField(
                 controller: _emailController,
                 decoration: const InputDecoration(
-                  labelText: 'Email or Phone',
+                  labelText: 'Email',
                   prefixIcon: Icon(Icons.email),
                 ),
-                validator: (value) => (value == null || value.isEmpty) ? 'Please enter email or phone' : null,
+                validator: (value) => (value == null || !value.contains('@'))
+                    ? 'Enter a valid email address'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -83,26 +83,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   labelText: 'Password',
                   prefixIcon: const Icon(Icons.lock),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility
+                          : Icons.visibility_off,
+                    ),
                     onPressed: _togglePasswordVisibility,
                   ),
                 ),
-                validator: (value) => (value == null || value.length < 6) ? 'Password must be at least 6 characters' : null,
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () {
-                    // TODO: forgot password flow
-                  },
-                  child: const Text('Forgot Password?'),
-                ),
+                validator: (value) => (value == null || value.length < 8)
+                    ? 'Password must be at least 8 characters'
+                    : null,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: _login,
-                child: const Text('Login'),
+                onPressed: _isLoading ? null : _login,
+                child: _isLoading
+                    ? const CircularProgressIndicator()
+                    : const Text('Login'),
               ),
               const SizedBox(height: 16),
               Row(
@@ -111,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Text('Don\'t have an account?'),
                   TextButton(
                     onPressed: () {
-                      // TODO: switch to registration UI – for now reuse same screen
+                      Navigator.pushNamed(context, '/register');
                     },
                     child: const Text('Create Account'),
                   ),

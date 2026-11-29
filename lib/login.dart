@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-
+import 'package:provider/provider.dart';
 import 'theme.dart';
-import 'api_service.dart';
+import 'widgets/common_widgets.dart';
+import 'services/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -12,15 +13,10 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _isLoading = false;
-
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-
-  void _togglePasswordVisibility() {
-    setState(() => _obscurePassword = !_obscurePassword);
-  }
+  String _role = 'client';
 
   @override
   void dispose() {
@@ -29,94 +25,263 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  void _togglePasswordVisibility() {
+    setState(() => _obscurePassword = !_obscurePassword);
+  }
+
+  void _switchRole(String role) {
+    setState(() => _role = role);
+  }
+
   Future<void> _login() async {
-    if (_formKey.currentState?.validate() ?? false) {
-      setState(() => _isLoading = true);
-      try {
-        final user = await ApiService.instance.loginAndGetUser(
-          _emailController.text,
-          _passwordController.text,
-        );
-        if (mounted)
-          Navigator.pushReplacementNamed(
-            context,
-            user['role'] == 'lawyer' ? '/lawyer-dashboard' : '/home',
-          );
-      } on ApiException catch (error) {
-        if (mounted)
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(error.message)));
-      } finally {
-        if (mounted) setState(() => _isLoading = false);
-      }
+    if (!_formKey.currentState!.validate()) return;
+
+    final auth = context.read<AuthProvider>();
+    final success = await auth.login(
+      _emailController.text.trim(),
+      _passwordController.text,
+      _role,
+    );
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.pushReplacementNamed(context, _role == 'client' ? '/home' : '/lawyer-home');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.error ?? 'Login failed'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Login'),
-        backgroundColor: AppColors.primary,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email),
-                ),
-                validator: (value) => (value == null || !value.contains('@'))
-                    ? 'Enter a valid email address'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility
-                          : Icons.visibility_off,
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppGradients.heroGradient),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Logo
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppColors.textWhite.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 2),
+                      ),
+                      child: const Icon(Icons.balance, size: 56, color: AppColors.textWhite),
                     ),
-                    onPressed: _togglePasswordVisibility,
-                  ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Welcome Back',
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        color: AppColors.textWhite,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sign in to continue to LegalNepal',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: AppColors.textWhite.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    // Card form
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: AppDecorations.glassCard,
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Role selector
+                            Text(
+                              'I am a',
+                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: AppColors.textMedium,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _RoleChip(
+                                    label: 'Client',
+                                    icon: Icons.person,
+                                    selected: _role == 'client',
+                                    onTap: () => _switchRole('client'),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _RoleChip(
+                                    label: 'Lawyer',
+                                    icon: Icons.gavel,
+                                    selected: _role == 'lawyer',
+                                    onTap: () => _switchRole('lawyer'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 24),
+                            // Email/Phone
+                            AppTextField(
+                              controller: _emailController,
+                              label: 'Email or Phone',
+                              hint: 'Enter your email or phone',
+                              prefixIcon: Icons.email_outlined,
+                              keyboardType: TextInputType.emailAddress,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter email or phone';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            // Password
+                            AppTextField(
+                              controller: _passwordController,
+                              label: 'Password',
+                              hint: 'Enter your password',
+                              prefixIcon: Icons.lock_outline,
+                              obscureText: _obscurePassword,
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                  color: AppColors.textLight,
+                                ),
+                                onPressed: _togglePasswordVisibility,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            // Forgot password
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () {
+                                  // TODO: Forgot password flow
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Forgot password feature coming soon')),
+                                  );
+                                },
+                                child: const Text('Forgot Password?', style: TextStyle(color: AppColors.primary)),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            // Login button
+                            Consumer<AuthProvider>(
+                              builder: (context, auth, _) {
+                                return AppPrimaryButton(
+                                  label: 'Sign In',
+                                  onPressed: _login,
+                                  isLoading: auth.isLoading,
+                                  fullWidth: true,
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Register link
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Don't have an account?",
+                          style: TextStyle(color: AppColors.textWhite.withValues(alpha: 0.8)),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pushNamed(context, '/register'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textWhite,
+                            padding: EdgeInsets.zero,
+                          ),
+                          child: const Text(
+                            'Create Account',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              decoration: TextDecoration.underline,
+                              decorationColor: AppColors.textWhite,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                validator: (value) => (value == null || value.length < 8)
-                    ? 'Password must be at least 8 characters'
-                    : null,
               ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: _isLoading ? null : _login,
-                child: _isLoading
-                    ? const CircularProgressIndicator()
-                    : const Text('Login'),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('Don\'t have an account?'),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pushNamed(context, '/register');
-                    },
-                    child: const Text('Create Account'),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RoleChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.textWhite : AppColors.textWhite.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.textWhite.withValues(alpha: 0.3),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 24, color: selected ? AppColors.primary : AppColors.textWhite),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: selected ? AppColors.primary : AppColors.textWhite,
+              ),
+            ),
+          ],
         ),
       ),
     );

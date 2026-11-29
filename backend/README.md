@@ -12,13 +12,14 @@ Use the existing workspace virtual environment from the `backend` directory:
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 python manage.py migrate
-python manage.py runserver 0.0.0.0:8000
+python manage.py runserver 0.0.0.0:8001
 ```
 
 The custom account model is configured from the first migration. The migrations
 add the starter legal categories. Create an administrator with
 `python manage.py createsuperuser` to publish reviewed legal articles and verify
-lawyer profiles in Django admin at `/admin/`.
+lawyer profiles in Django admin at `/admin/`. Accounts created by the app appear
+under **Accounts > Users** (`/admin/accounts/user/`).
 
 Edit `.env` before sharing or deploying. `0.0.0.0` binds the development
 server to network interfaces; use it only on a trusted development network.
@@ -52,20 +53,20 @@ No database URL is needed for SQLite. PostgreSQL is selected when
 `localhost` and `127.0.0.1` refer to the device running the app. Android
 emulator networking typically reaches the host computer at `10.0.2.2`; a
 physical Android phone must use the backend computer's private IPv4 address
-(for example `http://192.168.1.20:8000`). On Windows desktop, use
-`http://127.0.0.1:8000`. `0.0.0.0` is a server bind address, not a client URL.
-Both devices must share Wi-Fi and the host firewall must allow port 8000.
+(for example `http://192.168.1.20:8001`). On Windows desktop, use
+`http://127.0.0.1:8001`. `0.0.0.0` is a server bind address, not a client URL.
+Both devices must share Wi-Fi and the host firewall must allow port 8001.
 Add the backend computer's private IPv4 address to `DJANGO_ALLOWED_HOSTS` in
 `.env` when connecting from another device.
 Android may need development-only cleartext HTTP configuration; production
 must use HTTPS.
 
 The Flutter app stores its JWT locally and uses it for authenticated API calls.
-By default it targets `http://10.0.2.2:8000/api` on Android emulators,
-`http://127.0.0.1:8000/api` on Windows and web, and
-`http://127.0.0.1:8000/api` on iOS simulators. Override the API root at build
-time with `--dart-define=API_BASE_URL=http://192.168.1.20:8000/api` when using
-a physical phone; replace the address with the backend computer's private IP.
+Its default API root is `http://10.0.2.2:8001/api` for the Android emulator.
+Use `http://127.0.0.1:8001/api` on Windows/web or an iOS simulator, and override
+the API root at build time with
+`--dart-define=API_BASE_URL=http://192.168.1.20:8001/api` for a physical phone;
+replace the address with the backend computer's private IP.
 
 Use `DEBUG=True` only for local development. For deployment set a private,
 random `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, and the exact production
@@ -74,8 +75,8 @@ Production settings enable HTTPS redirects, secure cookies, and HSTS. Legal
 articles are intentionally not seeded; an administrator should review their
 accuracy and sources before publishing them.
 
-Start Django with `python manage.py runserver 0.0.0.0:8000`, then launch Flutter
-from the workspace root. For an Android emulator, run
-`flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api`. The Android
+Start Django with `python manage.py runserver 0.0.0.0:8001`, then launch Flutter
+from the workspace root. For an Android emulator, the default API root is
+`http://10.0.2.2:8001/api`. The Android
 development manifest allows cleartext HTTP for local testing; use HTTPS for a
 production backend.

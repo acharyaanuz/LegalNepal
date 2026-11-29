@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import 'onboarding.dart';
-import 'login.dart';
+import 'theme.dart';
 import 'services/auth_provider.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -78,7 +75,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.heroGradient),
+        decoration: const BoxDecoration(gradient: AppGradients.heroGradient),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -93,12 +90,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       child: Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: AppColors.textWhite.withOpacity(0.15),
+                          color: AppColors.textWhite.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.textWhite.withOpacity(0.3), width: 2),
+                          border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 2),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primaryDark.withOpacity(0.3),
+                              color: AppColors.primaryDark.withValues(alpha: 0.3),
                               blurRadius: 30,
                               offset: const Offset(0, 10),
                             ),
@@ -132,7 +129,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           Text(
                             'Legal Support, Made Accessible.',
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: AppColors.textWhite.withOpacity(0.9),
+                              color: AppColors.textWhite.withValues(alpha: 0.9),
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -153,7 +150,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       height: 40,
                       child: CircularProgressIndicator(
                         strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.textWhite.withOpacity(0.8)),
+                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.textWhite.withValues(alpha: 0.8)),
                       ),
                     ),
                   );

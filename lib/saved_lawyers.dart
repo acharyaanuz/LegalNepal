@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import '../models.dart';
-import 'lawyer_search.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
+import 'models.dart';
 import 'services/lawyer_provider.dart';
 
 class SavedLawyersScreen extends StatefulWidget {
@@ -25,7 +24,7 @@ class _SavedLawyersScreenState extends State<SavedLawyersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppTopBar(
+      appBar: const AppTopBar(
         title: 'Saved Lawyers',
         showBackButton: true,
       ),
@@ -87,7 +86,7 @@ class _SavedLawyerCard extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: AppColors.borderLight),
+        side: const BorderSide(color: AppColors.borderLight),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -102,12 +101,12 @@ class _SavedLawyerCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 28,
-                    backgroundColor: AppColors.primary.withOpacity(0.1),
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                     backgroundImage: lawyer.avatarUrl.isNotEmpty ? NetworkImage(lawyer.avatarUrl) : null,
                     child: lawyer.avatarUrl.isEmpty
                         ? Text(
                             lawyer.name.split(' ').map((n) => n[0]).take(2).join(),
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
                           )
                         : null,
                   ),
@@ -146,7 +145,7 @@ class _SavedLawyerCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Icon(Icons.bookmark, size: 16, color: AppColors.primary),
@@ -156,14 +155,14 @@ class _SavedLawyerCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.star, size: 14, color: AppColors.accent),
+                        const Icon(Icons.star, size: 14, color: AppColors.accent),
                         const SizedBox(width: 4),
                         Text(
                           '${lawyer.experienceYears} years exp',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium),
                         ),
                         const SizedBox(width: 12),
-                        Icon(Icons.location_on, size: 14, color: AppColors.textLight),
+                        const Icon(Icons.location_on, size: 14, color: AppColors.textLight),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
@@ -215,7 +214,7 @@ class _SavedLawyerCard extends StatelessWidget {
                       foregroundColor: AppColors.error,
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     ),
-                    child: Text('Remove', style: TextStyle(fontWeight: FontWeight.w500)),
+                    child: const Text('Remove', style: TextStyle(fontWeight: FontWeight.w500)),
                   ),
                 ],
               ),
@@ -251,7 +250,7 @@ class _ChipLabel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -277,9 +276,9 @@ class _LawyerDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.backgroundWhite,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         children: [
@@ -302,12 +301,12 @@ class _LawyerDetailSheet extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 36,
-                        backgroundColor: AppColors.primary.withOpacity(0.1),
+                        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                         backgroundImage: lawyer.avatarUrl.isNotEmpty ? NetworkImage(lawyer.avatarUrl) : null,
                         child: lawyer.avatarUrl.isEmpty
                             ? Text(
                                 lawyer.name.split(' ').map((n) => n[0]).take(2).join(),
-                                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
                               )
                             : null,
                       ),
@@ -325,11 +324,11 @@ class _LawyerDetailSheet extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(6)),
-                                    child: Row(
+                                    child: const Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(Icons.verified, size: 12, color: AppColors.textWhite),
-                                        const SizedBox(width: 4),
+                                        SizedBox(width: 4),
                                         Text('Verified', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textWhite)),
                                       ],
                                     ),
@@ -341,11 +340,11 @@ class _LawyerDetailSheet extends StatelessWidget {
                             const SizedBox(height: 2),
                             Row(
                               children: [
-                                Icon(Icons.star, size: 14, color: AppColors.accent),
+                                const Icon(Icons.star, size: 14, color: AppColors.accent),
                                 const SizedBox(width: 4),
                                 Text('${lawyer.experienceYears} years experience', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
                                 const SizedBox(width: 16),
-                                Icon(Icons.location_on, size: 14, color: AppColors.textLight),
+                                const Icon(Icons.location_on, size: 14, color: AppColors.textLight),
                                 const SizedBox(width: 4),
                                 Text(lawyer.location, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
                               ],
@@ -359,13 +358,13 @@ class _LawyerDetailSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.05),
+                      color: AppColors.primary.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.currency_rupee, color: AppColors.primary, size: 24),
+                        const Icon(Icons.currency_rupee, color: AppColors.primary, size: 24),
                         const SizedBox(width: 8),
                         Text('Rs. ${lawyer.fee?.toStringAsFixed(0) ?? 0}', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
                         Text(' / consultation', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textMedium)),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
+import 'theme.dart';
 import 'splash.dart';
 import 'onboarding.dart';
 import 'login.dart';
@@ -11,7 +11,6 @@ import 'lawyer_search.dart';
 import 'consultations.dart';
 import 'saved_lawyers.dart';
 import 'profile.dart';
-import 'services/api_service.dart';
 import 'services/auth_provider.dart';
 import 'services/lawyer_provider.dart';
 import 'services/consultation_provider.dart';

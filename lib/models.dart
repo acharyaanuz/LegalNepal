@@ -54,10 +54,13 @@ class User {
   }
 
   factory User.fromJson(Map<String, dynamic> json) {
+    final firstName = json['first_name']?.toString() ?? '';
+    final lastName = json['last_name']?.toString() ?? '';
+    final combinedName = '$firstName $lastName'.trim();
     return User(
       id: json['id']?.toString() ?? '',
-      fullName: json['full_name'] ?? json['name'] ?? '',
-      emailOrPhone: json['email_or_phone'] ?? json['email'] ?? '',
+      fullName: json['full_name'] ?? json['name'] ?? combinedName,
+      emailOrPhone: json['email_or_phone'] ?? json['phone'] ?? json['email'] ?? '',
       role: json['role'] ?? 'client',
       avatarUrl: json['avatar_url'],
       bio: json['bio'],

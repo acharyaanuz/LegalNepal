@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import 'login.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -40,7 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       title: 'Stay Organized',
       description: 'Save favorite lawyers, track consultation history, and manage your legal matters in one place.',
       icon: Icons.folder,
-      gradient: LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFFA855F7)]),
+      gradient: const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFFA855F7)]),
       illustration: Icons.favorite,
     ),
   ];
@@ -77,10 +76,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: TextButton(
                   onPressed: _skip,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textDark.withOpacity(0.7),
+                    foregroundColor: AppColors.textDark.withValues(alpha: 0.7),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
-                  child: Text('Skip', style: TextStyle(fontWeight: FontWeight.w600)),
+                  child: const Text('Skip', style: TextStyle(fontWeight: FontWeight.w600)),
                 ),
               ),
             ),
@@ -186,7 +185,7 @@ class _OnboardingPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(40),
               boxShadow: [
                 BoxShadow(
-                  color: slide.gradient.colors.first.withOpacity(0.4),
+                  color: slide.gradient.colors.first.withValues(alpha: 0.4),
                   blurRadius: 30,
                   offset: const Offset(0, 15),
                 ),

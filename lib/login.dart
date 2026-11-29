@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import 'register.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
 import 'services/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -63,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.heroGradient),
+        decoration: const BoxDecoration(gradient: AppGradients.heroGradient),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -77,9 +76,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: AppColors.textWhite.withOpacity(0.15),
+                        color: AppColors.textWhite.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.textWhite.withOpacity(0.3), width: 2),
+                        border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 2),
                       ),
                       child: const Icon(Icons.balance, size: 56, color: AppColors.textWhite),
                     ),
@@ -95,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       'Sign in to continue to LegalNepal',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textWhite.withOpacity(0.8),
+                        color: AppColors.textWhite.withValues(alpha: 0.8),
                       ),
                     ),
                     const SizedBox(height: 32),
@@ -185,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     const SnackBar(content: Text('Forgot password feature coming soon')),
                                   );
                                 },
-                                child: Text('Forgot Password?', style: TextStyle(color: AppColors.primary)),
+                                child: const Text('Forgot Password?', style: TextStyle(color: AppColors.primary)),
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -211,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Text(
                           "Don't have an account?",
-                          style: TextStyle(color: AppColors.textWhite.withOpacity(0.8)),
+                          style: TextStyle(color: AppColors.textWhite.withValues(alpha: 0.8)),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pushNamed(context, '/register'),
@@ -219,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             foregroundColor: AppColors.textWhite,
                             padding: EdgeInsets.zero,
                           ),
-                          child: Text(
+                          child: const Text(
                             'Create Account',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
@@ -263,10 +262,10 @@ class _RoleChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: selected ? AppColors.textWhite : AppColors.textWhite.withOpacity(0.15),
+          color: selected ? AppColors.textWhite : AppColors.textWhite.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.textWhite.withOpacity(0.3),
+            color: selected ? AppColors.primary : AppColors.textWhite.withValues(alpha: 0.3),
             width: selected ? 2 : 1,
           ),
         ),

@@ -1,5 +1,11 @@
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from django.contrib.auth import get_user_model
 from .serializers import RegistrationSerializer, UserSerializer
+
+User = get_user_model()
 
 
 class RegisterView(generics.CreateAPIView):
@@ -12,3 +18,41 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class LoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email_or_phone = str(request.data.get("email_or_phone", "")).strip()
+        password = request.data.get("password", "")
+        role = request.data.get("role")
+
+        if not email_or_phone or not password:
+            return Response(
+                {"detail": "Email or phone and password are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email=email_or_phone).first()
+        if user is None:
+            user = User.objects.filter(phone=email_or_phone).first()
+
+        if user is None or not user.check_password(password):
+            return Response(
+                {"detail": "Invalid email or phone or password."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        if role and user.role != role:
+            return Response(
+                {"detail": "The selected role does not match this account."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        refresh = RefreshToken.for_user(user)
+        user_data = UserSerializer(user).data
+        return Response({
+            **user_data,
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        })

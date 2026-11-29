@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import 'lawyer_search.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
 import 'services/lawyer_provider.dart';
 
 class LegalCategoriesScreen extends StatefulWidget {
@@ -24,7 +23,7 @@ class _LegalCategoriesScreenState extends State<LegalCategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppTopBar(
+      appBar: const AppTopBar(
         title: 'Legal Categories',
         showBackButton: true,
       ),

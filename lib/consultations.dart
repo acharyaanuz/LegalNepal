@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import '../models.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
+import 'models.dart';
 import 'services/consultation_provider.dart';
 import 'services/lawyer_provider.dart';
-import 'services/auth_provider.dart';
 
 class ConsultationsScreen extends StatefulWidget {
   const ConsultationsScreen({super.key});
@@ -37,7 +36,7 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppTopBar(
+      appBar: const AppTopBar(
         title: 'Consultations',
         showBackButton: true,
         backgroundColor: AppColors.primary,
@@ -69,7 +68,7 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: [
+              children: const [
                 _ConsultationList(statusFilter: null),
                 _ConsultationList(statusFilter: 'pending'),
                 _ConsultationList(statusFilter: 'accepted'),
@@ -177,7 +176,7 @@ class _ConsultationList extends StatelessWidget {
               Navigator.pop(context);
               // TODO: Implement cancel API
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Consultation cancelled'), backgroundColor: AppColors.success),
+                const SnackBar(content: Text('Consultation cancelled'), backgroundColor: AppColors.success),
               );
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
@@ -229,7 +228,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
       lastDate: DateTime.now().add(const Duration(days: 90)),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: ColorScheme.light(primary: AppColors.primary),
+          colorScheme: const ColorScheme.light(primary: AppColors.primary),
         ),
         child: child!,
       ),
@@ -246,7 +245,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedLawyer == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: const Text('Please select a lawyer'), backgroundColor: AppColors.error),
+        const SnackBar(content: Text('Please select a lawyer'), backgroundColor: AppColors.error),
       );
       return;
     }
@@ -265,7 +264,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
     if (success) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: const Text('Consultation request submitted!'), backgroundColor: AppColors.success),
+        const SnackBar(content: Text('Consultation request submitted!'), backgroundColor: AppColors.success),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -280,9 +279,9 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
       builder: (context, lawyerProvider, _) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.9,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppColors.backgroundWhite,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             children: [
@@ -323,7 +322,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                         Text('Select Lawyer', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<Lawyer>(
-                          value: _selectedLawyer,
+                          initialValue: _selectedLawyer,
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Choose a lawyer',
@@ -343,7 +342,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                         Text('Legal Category', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          value: _selectedCategory,
+                          initialValue: _selectedCategory,
                           decoration: const InputDecoration(
                             labelText: 'Select category',
                             prefixIcon: Icon(Icons.folder_outlined),
@@ -395,10 +394,10 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                         InkWell(
                           onTap: _pickDate,
                           child: InputDecorator(
-                            decoration: InputDecoration(
+                            decoration: const InputDecoration(
                               labelText: 'Select date',
-                              prefixIcon: const Icon(Icons.calendar_today),
-                              suffixIcon: const Icon(Icons.arrow_drop_down),
+                              prefixIcon: Icon(Icons.calendar_today),
+                              suffixIcon: Icon(Icons.arrow_drop_down),
                             ),
                             child: Text(_dateController.text, style: Theme.of(context).textTheme.bodyLarge),
                           ),
@@ -465,7 +464,7 @@ class _MethodOption extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withOpacity(0.1) : AppColors.backgroundLight,
+          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.backgroundLight,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isSelected ? AppColors.primary : AppColors.borderLight, width: isSelected ? 2 : 1),
         ),
@@ -493,9 +492,9 @@ class _ConsultationDetailSheet extends StatelessWidget {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.backgroundWhite,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         children: [
@@ -521,14 +520,14 @@ class _ConsultationDetailSheet extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 30,
-                        backgroundColor: AppColors.primary.withOpacity(0.1),
+                        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                         backgroundImage: consultation.lawyer?.avatarUrl.isNotEmpty == true
                             ? NetworkImage(consultation.lawyer!.avatarUrl)
                             : null,
                         child: consultation.lawyer?.avatarUrl.isEmpty ?? true
                             ? Text(
                                 consultation.lawyer?.name.split(' ').map((n) => n[0]).take(2).join() ?? 'L',
-                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary),
                               )
                             : null,
                       ),
@@ -727,7 +726,7 @@ class _TimelineItem extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.backgroundWhite, width: 3),
               ),
-              child: isActive ? Icon(Icons.check, size: 10, color: AppColors.textWhite) : null,
+              child: isActive ? const Icon(Icons.check, size: 10, color: AppColors.textWhite) : null,
             ),
             if (!isLast)
               Expanded(child: Container(width: 2, color: isActive ? itemColor : AppColors.borderLight)),

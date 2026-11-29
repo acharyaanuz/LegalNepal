@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import '../models.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
+import 'models.dart';
 import 'categories.dart';
 import 'consultations.dart';
 import 'saved_lawyers.dart';
 import 'profile.dart';
-import 'lawyer_search.dart';
 import 'services/lawyer_provider.dart';
 import 'services/consultation_provider.dart';
 import 'services/auth_provider.dart';
@@ -72,7 +71,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
-              color: AppColors.textDark.withOpacity(0.08),
+              color: AppColors.textDark.withValues(alpha: 0.08),
               blurRadius: 20,
               offset: const Offset(0, -5),
             ),
@@ -83,7 +82,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           onDestinationSelected: _onItemTapped,
           height: 75,
           backgroundColor: AppColors.backgroundWhite,
-          indicatorColor: AppColors.primary.withOpacity(0.15),
+          indicatorColor: AppColors.primary.withValues(alpha: 0.15),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           animationDuration: const Duration(milliseconds: 300),
           destinations: const [
@@ -152,7 +151,7 @@ class HomeDashboard extends StatelessWidget {
                       Text(
                         'Find legal help you trust',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textWhite.withOpacity(0.8),
+                          color: AppColors.textWhite.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
@@ -160,7 +159,7 @@ class HomeDashboard extends StatelessWidget {
                 },
               ),
               background: Container(
-                decoration: BoxDecoration(gradient: AppGradients.heroGradient),
+                decoration: const BoxDecoration(gradient: AppGradients.heroGradient),
                 child: Stack(
                   children: [
                     Positioned(
@@ -171,7 +170,7 @@ class HomeDashboard extends StatelessWidget {
                         height: 200,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.textWhite.withOpacity(0.05),
+                          color: AppColors.textWhite.withValues(alpha: 0.05),
                         ),
                       ),
                     ),
@@ -181,15 +180,15 @@ class HomeDashboard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.textWhite.withOpacity(0.15),
+                          color: AppColors.textWhite.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.textWhite.withOpacity(0.2)),
+                          border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.2)),
                         ),
-                        child: Row(
+                        child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.gavel, color: AppColors.textWhite, size: 24),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Text(
                               'LegalNepal',
                               style: TextStyle(color: AppColors.textWhite, fontWeight: FontWeight.bold, fontSize: 16),
@@ -232,7 +231,7 @@ class HomeDashboard extends StatelessWidget {
                       Text('Legal Categories', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                       TextButton(
                         onPressed: () => Navigator.pushNamed(context, '/categories'),
-                        child: Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                        child: const Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
@@ -272,7 +271,7 @@ class HomeDashboard extends StatelessWidget {
                       Text('Top Lawyers', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                       TextButton(
                         onPressed: () => Navigator.pushNamed(context, '/lawyer-search'),
-                        child: Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                        child: const Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
@@ -304,7 +303,7 @@ class HomeDashboard extends StatelessWidget {
                       Text('Legal Guides', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                       TextButton(
                         onPressed: () {}, // TODO: Navigate to guides
-                        child: Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                        child: const Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
@@ -345,7 +344,7 @@ class _QuickActionsRow extends StatelessWidget {
       _QuickAction(icon: Icons.search, label: 'Find Lawyer', color: AppColors.primary, onTap: () => Navigator.pushNamed(context, '/lawyer-search')),
       _QuickAction(icon: Icons.chat_bubble_outline, label: 'Consultation', color: AppColors.secondary, onTap: () => Navigator.pushNamed(context, '/consultations')),
       _QuickAction(icon: Icons.menu_book, label: 'Legal Guides', color: AppColors.accent, onTap: () {}),
-      _QuickAction(icon: Icons.bookmark_outline, label: 'Saved', color: Color(0xFF8B5CF6), onTap: () => Navigator.pushNamed(context, '/saved-lawyers')),
+      _QuickAction(icon: Icons.bookmark_outline, label: 'Saved', color: const Color(0xFF8B5CF6), onTap: () => Navigator.pushNamed(context, '/saved-lawyers')),
     ];
 
     return Row(
@@ -358,9 +357,9 @@ class _QuickActionsRow extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: action.color.withOpacity(0.1),
+                color: action.color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: action.color.withOpacity(0.2)),
+                border: Border.all(color: action.color.withValues(alpha: 0.2)),
               ),
               child: Column(
                 children: [
@@ -393,7 +392,7 @@ class _LegalGuidesSection extends StatelessWidget {
       {'title': 'Understanding Divorce Law in Nepal', 'category': 'Family Law', 'time': '5 min', 'icon': Icons.family_restroom, 'color': AppColors.primary},
       {'title': 'Your Rights During Police Interrogation', 'category': 'Criminal Law', 'time': '7 min', 'icon': Icons.gavel, 'color': AppColors.secondary},
       {'title': 'Property Registration Process', 'category': 'Property Law', 'time': '6 min', 'icon': Icons.home_work, 'color': AppColors.accent},
-      {'title': 'Starting a Business in Nepal', 'category': 'Business Law', 'time': '8 min', 'icon': Icons.business_center, 'color': Color(0xFF8B5CF6)},
+      {'title': 'Starting a Business in Nepal', 'category': 'Business Law', 'time': '8 min', 'icon': Icons.business_center, 'color': const Color(0xFF8B5CF6)},
     ];
 
     return SizedBox(
@@ -419,7 +418,7 @@ class _LegalGuidesSection extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: (guide['color'] as Color).withOpacity(0.1),
+                          color: (guide['color'] as Color).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(guide['icon'] as IconData, color: guide['color'] as Color, size: 28),
@@ -437,7 +436,7 @@ class _LegalGuidesSection extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: (guide['color'] as Color).withOpacity(0.1),
+                              color: (guide['color'] as Color).withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -479,9 +478,9 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.7,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.backgroundWhite,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         children: [
@@ -511,7 +510,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                       _verifiedOnly = false;
                     });
                   },
-                  child: Text('Reset', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                  child: const Text('Reset', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -537,7 +536,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                       label: Text(cat),
                       selected: _selectedCategory == cat || (_selectedCategory == null && cat == 'All'),
                       onSelected: (_) => setState(() => _selectedCategory = cat == 'All' ? null : cat),
-                      selectedColor: AppColors.primary.withOpacity(0.2),
+                      selectedColor: AppColors.primary.withValues(alpha: 0.2),
                       backgroundColor: AppColors.backgroundLight,
                     )).toList(),
                   ),
@@ -554,7 +553,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                       label: Text(loc),
                       selected: _selectedLocation == loc || (_selectedLocation == null && loc == 'All'),
                       onSelected: (_) => setState(() => _selectedLocation = loc == 'All' ? null : loc),
-                      selectedColor: AppColors.secondary.withOpacity(0.2),
+                      selectedColor: AppColors.secondary.withValues(alpha: 0.2),
                       backgroundColor: AppColors.backgroundLight,
                     )).toList(),
                   ),
@@ -611,9 +610,9 @@ class _LawyerDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.backgroundWhite,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         children: [
@@ -639,12 +638,12 @@ class _LawyerDetailSheet extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 36,
-                        backgroundColor: AppColors.primary.withOpacity(0.1),
+                        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                         backgroundImage: lawyer.avatarUrl.isNotEmpty ? NetworkImage(lawyer.avatarUrl) : null,
                         child: lawyer.avatarUrl.isEmpty
                             ? Text(
                                 lawyer.name.split(' ').map((n) => n[0]).take(2).join(),
-                                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
                               )
                             : null,
                       ),
@@ -668,11 +667,11 @@ class _LawyerDetailSheet extends StatelessWidget {
                                       color: AppColors.primary,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: Row(
+                                    child: const Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(Icons.verified, size: 12, color: AppColors.textWhite),
-                                        const SizedBox(width: 4),
+                                        SizedBox(width: 4),
                                         Text('Verified', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textWhite)),
                                       ],
                                     ),
@@ -687,11 +686,11 @@ class _LawyerDetailSheet extends StatelessWidget {
                             const SizedBox(height: 2),
                             Row(
                               children: [
-                                Icon(Icons.star, size: 14, color: AppColors.accent),
+                                const Icon(Icons.star, size: 14, color: AppColors.accent),
                                 const SizedBox(width: 4),
                                 Text('${lawyer.experienceYears} years experience', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
                                 const SizedBox(width: 16),
-                                Icon(Icons.location_on, size: 14, color: AppColors.textLight),
+                                const Icon(Icons.location_on, size: 14, color: AppColors.textLight),
                                 const SizedBox(width: 4),
                                 Text(lawyer.location, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
                               ],
@@ -706,13 +705,13 @@ class _LawyerDetailSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.05),
+                      color: AppColors.primary.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.currency_rupee, color: AppColors.primary, size: 24),
+                        const Icon(Icons.currency_rupee, color: AppColors.primary, size: 24),
                         const SizedBox(width: 8),
                         Text(
                           'Rs. ${lawyer.fee?.toStringAsFixed(0) ?? 0}',

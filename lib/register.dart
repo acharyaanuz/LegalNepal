@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import 'login.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
 import 'services/auth_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -48,8 +47,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (!_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please agree to Terms & Conditions'),
+        const SnackBar(
+          content: Text('Please agree to Terms & Conditions'),
           backgroundColor: AppColors.warning,
           behavior: SnackBarBehavior.floating,
         ),
@@ -69,8 +68,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Account created successfully!'),
+        const SnackBar(
+          content: Text('Account created successfully!'),
           backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
         ),
@@ -91,7 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.heroGradient),
+        decoration: const BoxDecoration(gradient: AppGradients.heroGradient),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -114,9 +113,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: AppColors.textWhite.withOpacity(0.15),
+                        color: AppColors.textWhite.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.textWhite.withOpacity(0.3), width: 2),
+                        border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 2),
                       ),
                       child: const Icon(Icons.balance, size: 56, color: AppColors.textWhite),
                     ),
@@ -132,7 +131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Text(
                       'Join LegalNepal and access legal support',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textWhite.withOpacity(0.8),
+                        color: AppColors.textWhite.withValues(alpha: 0.8),
                       ),
                     ),
                     const SizedBox(height: 32),
@@ -225,8 +224,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 onPressed: _togglePasswordVisibility,
                               ),
                               validator: (value) {
-                                if (value == null || value.length < 6) {
-                                  return 'Password must be at least 6 characters';
+                                if (value == null || value.length < 8) {
+                                  return 'Password must be at least 8 characters';
                                 }
                                 if (!value.contains(RegExp(r'[A-Z]'))) {
                                   return 'Password must contain at least one uppercase letter';
@@ -275,13 +274,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   child: RichText(
                                     text: TextSpan(
                                       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium),
-                                      children: [
-                                        const TextSpan(text: 'I agree to the '),
+                                      children: const [
+                                        TextSpan(text: 'I agree to the '),
                                         TextSpan(
                                           text: 'Terms of Service',
                                           style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
                                         ),
-                                        const TextSpan(text: ' and '),
+                                        TextSpan(text: ' and '),
                                         TextSpan(
                                           text: 'Privacy Policy',
                                           style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
@@ -315,7 +314,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       children: [
                         Text(
                           'Already have an account?',
-                          style: TextStyle(color: AppColors.textWhite.withOpacity(0.8)),
+                          style: TextStyle(color: AppColors.textWhite.withValues(alpha: 0.8)),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
@@ -323,7 +322,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             foregroundColor: AppColors.textWhite,
                             padding: EdgeInsets.zero,
                           ),
-                          child: Text(
+                          child: const Text(
                             'Sign In',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
@@ -367,10 +366,10 @@ class _RoleChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: selected ? AppColors.textWhite : AppColors.textWhite.withOpacity(0.15),
+          color: selected ? AppColors.textWhite : AppColors.textWhite.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.textWhite.withOpacity(0.3),
+            color: selected ? AppColors.primary : AppColors.textWhite.withValues(alpha: 0.3),
             width: selected ? 2 : 1,
           ),
         ),

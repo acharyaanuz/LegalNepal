@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme.dart';
-import '../widgets/common_widgets.dart';
-import '../models.dart';
-import 'login.dart';
+import 'theme.dart';
+import 'widgets/common_widgets.dart';
+import 'models.dart';
 import 'services/auth_provider.dart';
 
 class UserProfileScreen extends StatefulWidget {
@@ -21,7 +20,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppTopBar(
+      appBar: const AppTopBar(
         title: 'Profile',
         showBackButton: true,
       ),
@@ -43,14 +42,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         children: [
                           CircleAvatar(
                             radius: 56,
-                            backgroundColor: AppColors.primary.withOpacity(0.1),
+                            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                             backgroundImage: user?.avatarUrl != null && user!.avatarUrl!.isNotEmpty
                                 ? NetworkImage(user.avatarUrl!)
                                 : null,
                             child: (user?.avatarUrl == null || user!.avatarUrl!.isEmpty)
                                 ? Text(
                                     user?.fullName.split(' ').map((n) => n[0]).take(2).join().toUpperCase() ?? 'U',
-                                    style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                    style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: AppColors.primary),
                                   )
                                 : null,
                           ),
@@ -101,7 +100,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 const SizedBox(height: 32),
 
                 // Account section
-                _SectionHeader(title: 'Account'),
+                const _SectionHeader(title: 'Account'),
                 _SettingsTile(
                   icon: Icons.edit_outlined,
                   title: 'Edit Profile',
@@ -122,22 +121,22 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       ? Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppColors.warning.withOpacity(0.1),
+                            color: AppColors.warning.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text('Pending', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.warning)),
+                          child: const Text('Pending', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.warning)),
                         )
                       : user?.verified == true
-                          ? Icon(Icons.verified, color: AppColors.success, size: 20)
+                          ? const Icon(Icons.verified, color: AppColors.success, size: 20)
                           : null,
                   onTap: () {},
                 ),
                 const SizedBox(height: 8),
-                Divider(color: AppColors.borderLight),
+                const Divider(color: AppColors.borderLight),
                 const SizedBox(height: 8),
 
                 // Preferences section
-                _SectionHeader(title: 'Preferences'),
+                const _SectionHeader(title: 'Preferences'),
                 _SettingsTile(
                   icon: Icons.notifications_outlined,
                   title: 'Notifications',
@@ -179,11 +178,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   onTap: () {},
                 ),
                 const SizedBox(height: 8),
-                Divider(color: AppColors.borderLight),
+                const Divider(color: AppColors.borderLight),
                 const SizedBox(height: 8),
 
                 // Legal & Support section
-                _SectionHeader(title: 'Legal & Support'),
+                const _SectionHeader(title: 'Legal & Support'),
                 _SettingsTile(
                   icon: Icons.article_outlined,
                   title: 'Terms of Service',
@@ -209,11 +208,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   onTap: () {},
                 ),
                 const SizedBox(height: 8),
-                Divider(color: AppColors.borderLight),
+                const Divider(color: AppColors.borderLight),
                 const SizedBox(height: 8),
 
                 // Danger zone
-                _SectionHeader(title: 'Danger Zone', color: AppColors.error),
+                const _SectionHeader(title: 'Danger Zone', color: AppColors.error),
                 _SettingsTile(
                   icon: Icons.logout,
                   title: 'Log Out',
@@ -285,7 +284,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             onPressed: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: const Text('Profile updated successfully'), backgroundColor: AppColors.success),
+                const SnackBar(content: Text('Profile updated successfully'), backgroundColor: AppColors.success),
               );
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -354,13 +353,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               onPressed: () {
                 if (newController.text != confirmController.text) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: const Text('Passwords do not match'), backgroundColor: AppColors.error),
+                    const SnackBar(content: Text('Passwords do not match'), backgroundColor: AppColors.error),
                   );
                   return;
                 }
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: const Text('Password changed successfully'), backgroundColor: AppColors.success),
+                  const SnackBar(content: Text('Password changed successfully'), backgroundColor: AppColors.success),
                 );
               },
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -400,7 +399,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('Delete Account', style: TextStyle(color: AppColors.error)),
+        title: const Text('Delete Account', style: TextStyle(color: AppColors.error)),
         content: const Text('This action is irreversible. All your data, consultations, and saved lawyers will be permanently deleted.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
@@ -408,7 +407,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             onPressed: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: const Text('Account deletion requested'), backgroundColor: AppColors.error),
+                const SnackBar(content: Text('Account deletion requested'), backgroundColor: AppColors.error),
               );
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
@@ -467,7 +466,7 @@ class _SettingsTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: (iconColor ?? AppColors.primary).withOpacity(0.1),
+          color: (iconColor ?? AppColors.primary).withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, color: iconColor ?? AppColors.primary, size: 22),
@@ -477,7 +476,7 @@ class _SettingsTile extends StatelessWidget {
         color: textColor ?? AppColors.textDark,
       )),
       subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
-      trailing: trailing ?? Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textLight),
+      trailing: trailing ?? const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textLight),
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       minLeadingWidth: 0,

@@ -3,8 +3,34 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from django.db.models import Q, TextField
 from django.db.models.functions import Cast
+from django.db.models import Count
+from rest_framework.views import APIView
+from consultations.models import Consultation
 from .models import LawyerProfile
 from .serializers import LawyerProfileSerializer
+
+
+class LawyerDashboardStatsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role != "lawyer":
+            raise PermissionDenied("Only lawyer accounts can view dashboard stats.")
+        counts = dict(
+            Consultation.objects.filter(lawyer=request.user)
+            .values("status")
+            .annotate(count=Count("id"))
+            .values_list("status", "count")
+        )
+        return Response({
+            "requested": counts.get("requested", 0),
+            "pending": counts.get("requested", 0),
+            "accepted": counts.get("accepted", 0),
+            "completed": counts.get("completed", 0),
+            "rejected": counts.get("rejected", 0),
+            "cancelled": counts.get("cancelled", 0),
+            "total": sum(counts.values()),
+        })
 
 
 class LawyerListCreateView(generics.ListCreateAPIView):

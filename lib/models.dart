@@ -359,6 +359,8 @@ class Consultation {
     final rawLawyerId = json['lawyer_id'] ?? (json['lawyer'] is Map ? json['lawyer']['id'] : json['lawyer']);
     final rawClientId = json['client_id'] ?? (json['client'] is Map ? json['client']['id'] : json['client']);
 
+    final rawStatus = json['status']?.toString() ?? 'pending';
+
     return Consultation(
       id: json['id']?.toString() ?? '',
       clientId: rawClientId?.toString() ?? '',
@@ -366,7 +368,7 @@ class Consultation {
       category: json['category'] ?? json['subject'] ?? 'General Law',
       preferredDate: parsedDate,
       method: json['method'] ?? 'online',
-      status: json['status'] ?? 'pending',
+      status: rawStatus == 'requested' ? 'pending' : rawStatus,
       notes: json['notes'] ?? json['description'] ?? json['lawyer_notes'],
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
       updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,

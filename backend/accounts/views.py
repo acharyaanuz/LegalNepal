@@ -12,6 +12,15 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegistrationSerializer
     permission_classes = [permissions.AllowAny]
 
+    def perform_create(self, serializer):
+        # Pin the requested role at the save boundary so a missing or defaulted
+        # model value can never silently turn a lawyer signup into a client.
+        role = self.request.data.get("role")
+        if role not in User.Role.values:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"role": "Choose either client or lawyer."})
+        serializer.save(role=role)
+
 
 class MeView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer

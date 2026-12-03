@@ -19,7 +19,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  String _role = 'client';
+  String? _role;
   bool _agreedToTerms = false;
 
   @override
@@ -45,6 +45,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_role == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose whether you are registering as a client or lawyer')),
+      );
+      return;
+    }
     if (!_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -61,7 +67,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _nameController.text.trim(),
       _emailController.text.trim(),
       _passwordController.text,
-      _role,
+      _role!,
     );
 
     if (!mounted) return;
@@ -74,7 +80,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      Navigator.pushReplacementNamed(context, _role == 'client' ? '/home' : '/lawyer-home');
+      final createdRole = context.read<AuthProvider>().user?.role;
+      Navigator.pushReplacementNamed(
+        context,
+        createdRole == 'lawyer' ? '/lawyer-home' : '/home',
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -146,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           children: [
                             // Role selector
                             Text(
-                              'I want to register as a',
+                              'Choose your account type',
                               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                                 color: AppColors.textMedium,
                               ),

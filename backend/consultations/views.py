@@ -40,7 +40,12 @@ class ConsultationDetailView(generics.RetrieveUpdateAPIView):
     def perform_update(self, serializer):
         obj = self.get_object()
         if obj.lawyer_id == self.request.user.id:
-            if serializer.validated_data.get("status") not in {"accepted", "rejected", "completed"}:
+            requested_status = serializer.validated_data.get("status")
+            allowed_transitions = {
+                "requested": {"accepted", "rejected"},
+                "accepted": {"completed"},
+            }
+            if requested_status not in allowed_transitions.get(obj.status, set()):
                 raise serializers.ValidationError({"status": "Lawyers may accept, reject, or complete a request."})
         else:
             requested_status = serializer.validated_data.get("status")

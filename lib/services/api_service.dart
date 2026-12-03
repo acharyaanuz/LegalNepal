@@ -9,11 +9,19 @@ class ApiService {
   );
 
   final http.Client _client;
+  static String? _accessToken;
+
+  static void setAccessToken(String? token) => _accessToken = token;
+
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
+      };
 
   ApiService({http.Client? client}) : _client = client ?? http.Client();
 
   Future<Map<String, dynamic>> getJson(String path) async {
-    final response = await _client.get(Uri.parse('$baseUrl/$path'));
+    final response = await _client.get(Uri.parse('$baseUrl/$path'), headers: _headers);
     return _decode(response);
   }
 
@@ -23,7 +31,19 @@ class ApiService {
   ) async {
     final response = await _client.post(
       Uri.parse('$baseUrl/$path'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headers,
+      body: jsonEncode(body),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> patchJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await _client.patch(
+      Uri.parse('$baseUrl/$path'),
+      headers: _headers,
       body: jsonEncode(body),
     );
     return _decode(response);

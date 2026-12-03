@@ -12,6 +12,7 @@ class ConsultationProvider extends ChangeNotifier {
   bool isLoading = false;
   bool isSubmitting = false;
   String? error;
+  Map<String, int> dashboardStats = {};
 
   Future<void> loadConsultations() async {
     isLoading = true;
@@ -32,6 +33,16 @@ class ConsultationProvider extends ChangeNotifier {
     } finally {
       isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> loadLawyerDashboardStats() async {
+    try {
+      final data = await _api.getJson('lawyers/dashboard-stats/');
+      dashboardStats = data.map((key, value) => MapEntry(key, int.tryParse(value.toString()) ?? 0));
+      notifyListeners();
+    } catch (_) {
+      // Keep the consultation list usable if stats are temporarily unavailable.
     }
   }
 
@@ -93,6 +104,29 @@ class ConsultationProvider extends ChangeNotifier {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<bool> updateConsultationStatus(
+    String id, {
+    required String status,
+    String? lawyerNotes,
+  }) async {
+    isSubmitting = true;
+    error = null;
+    notifyListeners();
+    try {
+      final body = <String, dynamic>{'status': status};
+      if (lawyerNotes != null) body['lawyer_notes'] = lawyerNotes;
+      await _api.patchJson('consultations/$id/', body);
+      await loadConsultations();
+      return true;
+    } catch (e) {
+      error = e is ApiException ? e.message : 'Unable to update consultation';
+      return false;
+    } finally {
+      isSubmitting = false;
+      notifyListeners();
     }
   }
 }

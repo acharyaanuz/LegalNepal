@@ -22,6 +22,7 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen> with SingleTickerPr
     _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ConsultationProvider>().loadConsultations();
+      context.read<ConsultationProvider>().loadLawyerDashboardStats();
     });
   }
 
@@ -43,7 +44,7 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen> with SingleTickerPr
         actions: [
           IconButton(
             icon: const Icon(Icons.person_outline),
-            onPressed: () => Navigator.pushNamed(context, '/profile'),
+            onPressed: () => Navigator.pushNamed(context, '/lawyer-profile'),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -60,9 +61,10 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen> with SingleTickerPr
       body: Consumer<ConsultationProvider>(
         builder: (context, provider, _) {
           final consultations = provider.consultations;
-          final pendingCount = consultations.where((c) => c.status == 'pending').length;
-          final activeCount = consultations.where((c) => c.status == 'accepted').length;
-          final completedCount = consultations.where((c) => c.status == 'completed').length;
+          final stats = provider.dashboardStats;
+          final pendingCount = stats['pending'] ?? consultations.where((c) => c.status == 'pending').length;
+          final activeCount = stats['accepted'] ?? consultations.where((c) => c.status == 'accepted').length;
+          final completedCount = stats['completed'] ?? consultations.where((c) => c.status == 'completed').length;
 
           return Column(
             children: [
@@ -177,7 +179,7 @@ class _LawyerConsultationList extends StatelessWidget {
         List<Consultation> filtered = provider.consultations;
         if (statusFilter != null) {
           final statuses = statusFilter!.split(',');
-          filtered = provider.consultations.where((c) => statuses.contains(c.status)).toList();
+          filtered = provider.consultations.where((c) => statuses.contains(c.status) || (c.status == 'pending' && statuses.contains('requested'))).toList();
         }
 
         if (filtered.isEmpty) {
@@ -208,6 +210,44 @@ class _LawyerConsultationCard extends StatelessWidget {
   final Consultation consultation;
 
   const _LawyerConsultationCard({required this.consultation});
+
+  Future<void> _update(BuildContext context, String status, {String? notes}) async {
+    final provider = context.read<ConsultationProvider>();
+    final ok = await provider.updateConsultationStatus(
+      consultation.id,
+      status: status,
+      lawyerNotes: notes,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok ? 'Consultation ${status == 'accepted' ? 'accepted' : status == 'rejected' ? 'declined' : 'completed'}' : provider.error ?? 'Unable to update consultation'),
+      backgroundColor: ok ? AppColors.success : AppColors.error,
+    ));
+    if (ok) {
+      provider.loadLawyerDashboardStats();
+    }
+  }
+
+  Future<void> _complete(BuildContext context) async {
+    final controller = TextEditingController();
+    final notes = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Complete consultation'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Lawyer notes (optional)'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Complete')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (notes != null && context.mounted) await _update(context, 'completed', notes: notes);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -265,30 +305,31 @@ class _LawyerConsultationCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
-            if (consultation.status == 'pending') ...[
+            if (consultation.status == 'pending' || consultation.status == 'accepted') ...[
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  if (consultation.status == 'accepted')
+                    ElevatedButton.icon(
+                      onPressed: context.watch<ConsultationProvider>().isSubmitting ? null : () => _complete(context),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Complete'),
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
+                    ),
+                  if (consultation.status == 'pending') ...[
                   OutlinedButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Request rejected')),
-                      );
-                    },
+                    onPressed: context.watch<ConsultationProvider>().isSubmitting ? null : () => _update(context, 'rejected'),
                     style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
                     child: const Text('Decline'),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Consultation accepted'), backgroundColor: AppColors.success),
-                      );
-                    },
+                    onPressed: context.watch<ConsultationProvider>().isSubmitting ? null : () => _update(context, 'accepted'),
                     style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
                     child: const Text('Accept'),
                   ),
+                  ],
                 ],
               ),
             ],

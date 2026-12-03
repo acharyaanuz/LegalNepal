@@ -7,6 +7,7 @@ import 'login.dart';
 import 'register.dart';
 import 'client_home.dart';
 import 'lawyer_home.dart';
+import 'lawyer_profile.dart';
 import 'lawyer_search.dart';
 import 'consultations.dart';
 import 'saved_lawyers.dart';
@@ -43,6 +44,7 @@ class LegalNepalApp extends StatelessWidget {
           '/register': (context) => const RegisterScreen(),
           '/home': (context) => const ClientHomeScreen(),
           '/lawyer-home': (context) => const LawyerHomeScreen(),
+          '/lawyer-profile': (context) => const LawyerProfileScreen(),
           '/lawyer-search': (context) => const LawyerSearchScreen(),
           '/categories': (context) => const LegalCategoriesScreen(),
           '/consultations': (context) => const ConsultationsScreen(),

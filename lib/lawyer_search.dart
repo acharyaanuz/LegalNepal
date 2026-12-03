@@ -149,7 +149,18 @@ class _LawyerSearchScreenState extends State<LawyerSearchScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _LawyerDetailSheet(lawyer: lawyer),
+      builder: (context) => _LawyerDetailSheet(lawyer: lawyer, onBookConsultation: () {
+        Navigator.pop(context); // Close the bottom sheet
+        _navigateToConsultationWithLawyer(context, lawyer);
+      }),
+    );
+  }
+
+  void _navigateToConsultationWithLawyer(BuildContext context, Lawyer lawyer) {
+    Navigator.pushNamed(
+      context,
+      '/consultations',
+      arguments: {'preSelectedLawyer': lawyer},
     );
   }
 }
@@ -188,8 +199,9 @@ class _CategoryFilterChip extends StatelessWidget {
 
 class _LawyerDetailSheet extends StatelessWidget {
   final Lawyer lawyer;
+  final VoidCallback? onBookConsultation;
 
-  const _LawyerDetailSheet({required this.lawyer});
+  const _LawyerDetailSheet({required this.lawyer, this.onBookConsultation});
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +352,7 @@ class _LawyerDetailSheet extends StatelessWidget {
                       child: AppPrimaryButton(
                         label: 'Book Consultation',
                         icon: Icons.calendar_month,
-                        onPressed: () {
+                        onPressed: onBookConsultation ?? () {
                           Navigator.pop(context);
                           Navigator.pushNamed(context, '/consultations');
                         },

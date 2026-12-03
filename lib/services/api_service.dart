@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8001/api',
+    defaultValue: 'http://10.10.9.86:8001/api',
   );
 
   final http.Client _client;

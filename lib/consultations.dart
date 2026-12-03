@@ -16,6 +16,8 @@ class ConsultationsScreen extends StatefulWidget {
 class _ConsultationsScreenState extends State<ConsultationsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  Lawyer? _preSelectedLawyer;
+  bool _hasOpenedSheet = false;
 
   @override
   void initState() {
@@ -24,7 +26,33 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ConsultationProvider>().loadConsultations();
       context.read<LawyerProvider>().loadLawyers();
+      _checkRouteArguments();
     });
+  }
+
+  void _checkRouteArguments() {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map && args['preSelectedLawyer'] is Lawyer) {
+      _preSelectedLawyer = args['preSelectedLawyer'] as Lawyer;
+      // Wait for lawyers to load, then open sheet
+      _waitForLawyersAndOpenSheet();
+    }
+  }
+
+  Future<void> _waitForLawyersAndOpenSheet() async {
+    // Wait a bit for initial load, then check if lawyers are available
+    await Future.delayed(const Duration(milliseconds: 500));
+    
+    // If lawyers still not loaded, trigger load
+    final lawyerProvider = context.read<LawyerProvider>();
+    if (lawyerProvider.allLawyers.isEmpty && !lawyerProvider.isLoading) {
+      await lawyerProvider.loadLawyers();
+    }
+    
+    if (mounted && !_hasOpenedSheet) {
+      _hasOpenedSheet = true;
+      _showNewConsultationSheet(context, preSelectedLawyer: _preSelectedLawyer);
+    }
   }
 
   @override
@@ -89,12 +117,12 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
     );
   }
 
-  void _showNewConsultationSheet(BuildContext context) {
+  void _showNewConsultationSheet(BuildContext context, {Lawyer? preSelectedLawyer}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _NewConsultationSheet(),
+      builder: (context) => _NewConsultationSheet(preSelectedLawyer: preSelectedLawyer),
     );
   }
 }
@@ -191,6 +219,10 @@ class _ConsultationList extends StatelessWidget {
 }
 
 class _NewConsultationSheet extends StatefulWidget {
+  final Lawyer? preSelectedLawyer;
+
+  const _NewConsultationSheet({this.preSelectedLawyer});
+
   @override
   State<_NewConsultationSheet> createState() => _NewConsultationSheetState();
 }
@@ -204,11 +236,51 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
   String? _selectedCategory;
   String _preferredMethod = 'online';
   DateTime _preferredDate = DateTime.now().add(const Duration(days: 3));
+  bool _lawyerPreSelected = false;
 
   @override
   void initState() {
     super.initState();
     _dateController.text = _formatDate(_preferredDate);
+    
+    // Set pre-selected lawyer if provided
+    if (widget.preSelectedLawyer != null) {
+      _selectedLawyer = widget.preSelectedLawyer!;
+      _lawyerPreSelected = true;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Check if pre-selected lawyer has active consultation after providers are available
+    if (_lawyerPreSelected && _selectedLawyer != null) {
+      final consultationProvider = context.read<ConsultationProvider>();
+      // Check using userId since that's what the backend uses
+      if (_selectedLawyer!.userId.isNotEmpty && consultationProvider.hasActiveConsultationWithLawyer(_selectedLawyer!.userId)) {
+        // Show warning and allow user to select another lawyer
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('You already have an active consultation with ${_selectedLawyer!.name}. Please choose another lawyer.'),
+                backgroundColor: AppColors.warning,
+                action: SnackBarAction(
+                  label: 'OK',
+                  textColor: AppColors.textWhite,
+                  onPressed: () {
+                    setState(() {
+                      _selectedLawyer = null;
+                      _lawyerPreSelected = false;
+                    });
+                  },
+                ),
+              ),
+            );
+          }
+        });
+      }
+    }
   }
 
   @override
@@ -251,10 +323,19 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
       );
       return;
     }
+    
+    // Validate that the lawyer has a userId (User account with lawyer profile)
+    if (_selectedLawyer!.userId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Selected lawyer profile is incomplete. Please choose another lawyer.'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
 
     final provider = context.read<ConsultationProvider>();
     final success = await provider.createConsultation(
-      lawyerId: _selectedLawyer!.id,
+      lawyerId: _selectedLawyer!.id,           // LawyerProfile ID - for checking existing consultations
+      lawyerUserId: _selectedLawyer!.userId,   // User ID - for API call (backend expects User with role="lawyer")
       category: _selectedCategory ?? 'general',
       preferredDate: _preferredDate,
       method: _preferredMethod,
@@ -277,8 +358,38 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<LawyerProvider>(
-      builder: (context, lawyerProvider, _) {
+    return Consumer2<LawyerProvider, ConsultationProvider>(
+      builder: (context, lawyerProvider, consultationProvider, _) {
+        final unavailableLawyerUserIds = consultationProvider.lawyersWithActiveConsultationUserIds;
+        
+        // Build available lawyers list, ensuring pre-selected lawyer is included
+        final availableLawyers = consultationProvider.getAvailableLawyers(lawyerProvider.allLawyers);
+        
+        // Check if pre-selected lawyer is available (compare by userId)
+        final isPreSelectedLawyerAvailable = _selectedLawyer != null 
+            ? _selectedLawyer!.userId.isNotEmpty && !unavailableLawyerUserIds.contains(_selectedLawyer!.userId)
+            : true;
+        
+        // If pre-selected lawyer became unavailable, clear selection
+        if (_lawyerPreSelected && !isPreSelectedLawyerAvailable) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _selectedLawyer = null;
+                _lawyerPreSelected = false;
+              });
+            }
+          });
+        }
+        
+        // Create dropdown items - ensure pre-selected lawyer is always included
+        final dropdownLawyers = <Lawyer>[];
+        dropdownLawyers.addAll(availableLawyers);
+        // Add pre-selected lawyer if not already in list (e.g., lawyers still loading)
+        if (_selectedLawyer != null && !dropdownLawyers.any((l) => l.id == _selectedLawyer!.id)) {
+          dropdownLawyers.insert(0, _selectedLawyer!);
+        }
+
         return Container(
           height: MediaQuery.of(context).size.height * 0.9,
           decoration: const BoxDecoration(
@@ -323,22 +434,105 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                         // Lawyer selection
                         Text('Select Lawyer', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 10),
+                        
+                        // Show info if pre-selected lawyer is locked
+                        if (_lawyerPreSelected && _selectedLawyer != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.lock_outline, size: 18, color: AppColors.primary),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Lawyer pre-selected from profile: ${_selectedLawyer!.name}',
+                                    style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        
+                        // Lawyer dropdown
                         DropdownButtonFormField<Lawyer>(
                           initialValue: _selectedLawyer,
                           isExpanded: true,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Choose a lawyer',
-                            prefixIcon: Icon(Icons.person_outline),
+                            prefixIcon: const Icon(Icons.person_outline),
+                            helperText: _lawyerPreSelected 
+                                ? 'Lawyer pre-selected from profile' 
+                                : (dropdownLawyers.isEmpty 
+                                    ? 'No available lawyers (all have active consultations)' 
+                                    : null),
                           ),
-                          items: lawyerProvider.allLawyers.map((lawyer) {
-                            return DropdownMenuItem(
+                          items: dropdownLawyers.map((lawyer) {
+                            final lawyerUserId = lawyer.userId;
+                            final isUnavailable = lawyerUserId.isNotEmpty && unavailableLawyerUserIds.contains(lawyerUserId) && lawyer.id != _selectedLawyer?.id;
+                            return DropdownMenuItem<Lawyer>(
                               value: lawyer,
-                              child: Text('${lawyer.name} - ${lawyer.specialization} (Rs. ${lawyer.fee?.toStringAsFixed(0) ?? 0})'),
+                              enabled: !isUnavailable,
+                              child: Text(
+                                '${lawyer.name} - ${lawyer.specialization} (Rs. ${lawyer.fee?.toStringAsFixed(0) ?? 0})'
+                                '${isUnavailable ? ' (Active consultation)' : ''}',
+                                style: TextStyle(
+                                  color: isUnavailable ? AppColors.textLight : AppColors.textDark,
+                                ),
+                              ),
                             );
                           }).toList(),
-                          onChanged: (value) => setState(() => _selectedLawyer = value),
-                          validator: (value) => value == null ? 'Please select a lawyer' : null,
+                          onChanged: _lawyerPreSelected 
+                              ? null 
+                              : (value) {
+                                  if (value != null) {
+                                    final valueUserId = value.userId;
+                                    if (valueUserId.isEmpty || !unavailableLawyerUserIds.contains(valueUserId)) {
+                                      setState(() => _selectedLawyer = value);
+                                    }
+                                  }
+                                },
+                          validator: (value) {
+                            if (_lawyerPreSelected) return null;
+                            if (value == null) return 'Please select a lawyer';
+                            if (value.userId.isEmpty) return 'Selected lawyer profile is incomplete';
+                            if (unavailableLawyerUserIds.contains(value.userId)) {
+                              return 'You already have an active consultation with this lawyer';
+                            }
+                            return null;
+                          },
                         ),
+                        
+                        // Show unavailable lawyers info
+                        if (unavailableLawyerUserIds.isNotEmpty && !_lawyerPreSelected) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.warning.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.info_outline, size: 18, color: AppColors.warning),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${unavailableLawyerUserIds.length} lawyer(s) hidden - you already have active consultations with them',
+                                    style: TextStyle(color: AppColors.warning, fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 20),
                         // Category
                         Text('Legal Category', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),

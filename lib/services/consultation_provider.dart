@@ -14,6 +14,47 @@ class ConsultationProvider extends ChangeNotifier {
   String? error;
   Map<String, int> dashboardStats = {};
 
+  // Get lawyers with active/pending consultations for the current client
+  List<String> get lawyersWithActiveConsultations {
+    final activeStatuses = ['pending', 'accepted'];
+    return consultations
+        .where((c) => activeStatuses.contains(c.status.toLowerCase()))
+        .map((c) => c.lawyerId)
+        .toSet()
+        .toList();
+  }
+
+  // Check if a specific lawyer has an active/pending consultation
+  // lawyerId can be either LawyerProfile ID or User ID - checks both
+  bool hasActiveConsultationWithLawyer(String lawyerId) {
+    final activeStatuses = ['pending', 'accepted'];
+    return consultations.any((c) =>
+        (c.lawyerId == lawyerId || c.lawyer?.userId == lawyerId || c.lawyer?.id == lawyerId) 
+        && activeStatuses.contains(c.status.toLowerCase()));
+  }
+
+  // Get filtered lawyers excluding those with active consultations
+  List<Lawyer> getAvailableLawyers(List<Lawyer> allLawyers) {
+    final excludedLawyerUserIds = consultations
+        .where((c) => ['pending', 'accepted'].contains(c.status.toLowerCase()))
+        .map((c) => c.lawyer?.userId ?? c.lawyerId)
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    return allLawyers.where((lawyer) => 
+        lawyer.userId.isNotEmpty && !excludedLawyerUserIds.contains(lawyer.userId)
+    ).toList();
+  }
+  
+  // Get lawyer User IDs with active consultations (for UI display)
+  Set<String> get lawyersWithActiveConsultationUserIds {
+    final activeStatuses = ['pending', 'accepted'];
+    return consultations
+        .where((c) => activeStatuses.contains(c.status.toLowerCase()))
+        .map((c) => c.lawyer?.userId ?? c.lawyerId)
+        .where((id) => id.isNotEmpty)
+        .toSet();
+  }
+
   Future<void> loadConsultations() async {
     isLoading = true;
     error = null;
@@ -48,18 +89,27 @@ class ConsultationProvider extends ChangeNotifier {
 
   Future<bool> createConsultation({
     required String lawyerId,
+    required String lawyerUserId,
     required String category,
     required DateTime preferredDate,
     required String method,
     String? notes,
   }) async {
+    // Check if there's already an active consultation with this lawyer
+    if (hasActiveConsultationWithLawyer(lawyerId)) {
+      error = 'You already have an active consultation with this lawyer';
+      notifyListeners();
+      return false;
+    }
+
     isSubmitting = true;
     error = null;
     notifyListeners();
     try {
+      // Send lawyerUserId (User ID) as 'lawyer' field - backend expects User with role="lawyer"
       await _api.postJson('consultations/', {
-        'lawyer': lawyerId,
-        'lawyer_id': lawyerId,
+        'lawyer': lawyerUserId,
+        'lawyer_id': lawyerUserId,
         'subject': category,
         'category': category,
         'scheduled_at': preferredDate.toIso8601String(),

@@ -90,7 +90,7 @@ class LawyerProvider extends ChangeNotifier {
             final lawyerId = item['lawyer']?.toString() ?? '';
             return allLawyers.firstWhere(
               (l) => l.id == lawyerId,
-              orElse: () => Lawyer(id: lawyerId, name: 'Saved Lawyer', specialization: '', experienceYears: 0, location: '', languages: [], avatarUrl: ''),
+              orElse: () => Lawyer(id: lawyerId, userId: lawyerId, name: 'Saved Lawyer', specialization: '', experienceYears: 0, location: '', languages: [], avatarUrl: ''),
             );
           })
           .toList();

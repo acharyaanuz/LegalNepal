@@ -120,7 +120,8 @@ class Category {
 }
 
 class Lawyer {
-  final String id;
+  final String id; // LawyerProfile ID
+  final String userId; // User ID (required for booking consultations)
   final String name;
   final String specialization;
   final int experienceYears;
@@ -138,6 +139,7 @@ class Lawyer {
 
   Lawyer({
     required this.id,
+    required this.userId,
     required this.name,
     required this.specialization,
     required this.experienceYears,
@@ -156,6 +158,7 @@ class Lawyer {
 
   Lawyer copyWith({
     String? id,
+    String? userId,
     String? name,
     String? specialization,
     int? experienceYears,
@@ -173,6 +176,7 @@ class Lawyer {
   }) {
     return Lawyer(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       name: name ?? this.name,
       specialization: specialization ?? this.specialization,
       experienceYears: experienceYears ?? this.experienceYears,
@@ -212,8 +216,15 @@ class Lawyer {
       practiceList = (json['specializations'] as List).map((e) => e.toString()).toList();
     }
 
+    // Get user ID from various possible fields
+    final userId = json['user']?.toString() ?? 
+                   json['user_id']?.toString() ?? 
+                   json['lawyer_user_id']?.toString() ?? 
+                   '';
+
     return Lawyer(
       id: json['id']?.toString() ?? '',
+      userId: userId,
       name: json['name'] ?? json['user_name'] ?? 'Lawyer',
       specialization: spec,
       experienceYears: expYears is int ? expYears : int.tryParse(expYears.toString()) ?? 0,
@@ -234,6 +245,7 @@ class Lawyer {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'user_id': userId,
       'name': name,
       'specialization': specialization,
       'experience_years': experienceYears,
@@ -347,6 +359,7 @@ class Consultation {
     } else if (json['lawyer_name'] != null) {
       lawyerObj = Lawyer(
         id: json['lawyer']?.toString() ?? json['lawyer_id']?.toString() ?? '',
+        userId: json['lawyer']?.toString() ?? json['lawyer_id']?.toString() ?? '',
         name: json['lawyer_name'],
         specialization: json['subject'] ?? json['category'] ?? 'General Law',
         experienceYears: 0,

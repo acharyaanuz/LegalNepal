@@ -11,7 +11,7 @@ DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
 if not SECRET_KEY or SECRET_KEY.startswith("replace-with-"):
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY to a private random value.")
 ALLOWED_HOSTS = config("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
-if not DEBUG and ALLOWED_HOSTS == ["localhost", "127.0.0.1"]:
+if not DEBUG and ALLOWED_HOSTS == ["localhost", "127.0.0.1","10.10.9.86"]:
     raise ImproperlyConfigured("Set DJANGO_ALLOWED_HOSTS for the production host.")
 
 INSTALLED_APPS = [

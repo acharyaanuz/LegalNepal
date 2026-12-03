@@ -343,6 +343,7 @@ class _QuickActionsRow extends StatelessWidget {
     final actions = [
       _QuickAction(icon: Icons.search, label: 'Find Lawyer', color: AppColors.primary, onTap: () => Navigator.pushNamed(context, '/lawyer-search')),
       _QuickAction(icon: Icons.chat_bubble_outline, label: 'Consultation', color: AppColors.secondary, onTap: () => Navigator.pushNamed(context, '/consultations')),
+      _QuickAction(icon: Icons.smart_toy, label: 'AI Assistant', color: AppColors.secondary, onTap: () => Navigator.pushNamed(context, '/ai-chat')),
       _QuickAction(icon: Icons.menu_book, label: 'Legal Guides', color: AppColors.accent, onTap: () {}),
       _QuickAction(icon: Icons.bookmark_outline, label: 'Saved', color: const Color(0xFF8B5CF6), onTap: () => Navigator.pushNamed(context, '/saved-lawyers')),
     ];

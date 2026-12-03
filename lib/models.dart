@@ -446,3 +446,139 @@ extension StringExtension on String {
     return '${this[0].toUpperCase()}${substring(1)}';
   }
 }
+
+// =============================================================================
+// AI Chat Models
+// =============================================================================
+
+class AIChatMessage {
+  final String id;
+  final String role; // 'user' or 'assistant'
+  final String content;
+  final List<Map<String, dynamic>> sources;
+  final int tokensUsed;
+  final DateTime createdAt;
+
+  AIChatMessage({
+    required this.id,
+    required this.role,
+    required this.content,
+    required this.sources,
+    required this.tokensUsed,
+    required this.createdAt,
+  });
+
+  factory AIChatMessage.fromJson(Map<String, dynamic> json) {
+    return AIChatMessage(
+      id: json['id']?.toString() ?? '',
+      role: json['role']?.toString() ?? 'user',
+      content: json['content']?.toString() ?? '',
+      sources: json['sources'] != null
+          ? List<Map<String, dynamic>>.from(json['sources'])
+          : [],
+      tokensUsed: json['tokens_used'] is int ? json['tokens_used'] : 0,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'role': role,
+      'content': content,
+      'sources': sources,
+      'tokens_used': tokensUsed,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+
+  bool get isUser => role == 'user';
+  bool get isAssistant => role == 'assistant';
+}
+
+class AIChatSession {
+  final String id;
+  final String sessionKey;
+  final String language;
+  final List<AIChatMessage> messages;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final bool isActive;
+
+  AIChatSession({
+    required this.id,
+    required this.sessionKey,
+    required this.language,
+    required this.messages,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.isActive,
+  });
+
+  factory AIChatSession.fromJson(Map<String, dynamic> json) {
+    final messagesJson = json['messages'] as List<dynamic>? ?? [];
+    return AIChatSession(
+      id: json['id']?.toString() ?? '',
+      sessionKey: json['session_key']?.toString() ?? '',
+      language: json['language']?.toString() ?? 'en',
+      messages: messagesJson
+          .whereType<Map>()
+          .map((m) => AIChatMessage.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      isActive: json['is_active'] ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'session_key': sessionKey,
+      'language': language,
+      'messages': messages.map((m) => m.toJson()).toList(),
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+      'is_active': isActive,
+    };
+  }
+}
+
+class AIChatResponse {
+  final String sessionKey;
+  final String message;
+  final List<Map<String, dynamic>> sources;
+  final int tokensUsed;
+  final String disclaimer;
+  final int rateLimitRemaining;
+
+  AIChatResponse({
+    required this.sessionKey,
+    required this.message,
+    required this.sources,
+    required this.tokensUsed,
+    required this.disclaimer,
+    required this.rateLimitRemaining,
+  });
+
+  factory AIChatResponse.fromJson(Map<String, dynamic> json) {
+    return AIChatResponse(
+      sessionKey: json['session_key']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      sources: json['sources'] != null
+          ? List<Map<String, dynamic>>.from(json['sources'])
+          : [],
+      tokensUsed: json['tokens_used'] is int ? json['tokens_used'] : 0,
+      disclaimer: json['disclaimer']?.toString() ?? '',
+      rateLimitRemaining: json['rate_limit_remaining'] is int
+          ? json['rate_limit_remaining']
+          : 0,
+    );
+  }
+}

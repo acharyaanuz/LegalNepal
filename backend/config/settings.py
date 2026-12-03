@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "legal_information.apps.LegalInformationConfig",
     "consultations.apps.ConsultationsConfig",
     "favourites.apps.FavouritesConfig",
+    "ai_assistant.apps.AiAssistantConfig",
 ]
 AUTH_USER_MODEL = "accounts.User"
 MIDDLEWARE = [
@@ -113,4 +114,14 @@ X_FRAME_OPTIONS = "DENY"
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+}
+
+# AI Assistant - Google Gemini
+GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
+
+# DRF Throttling for AI Assistant
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
+    **REST_FRAMEWORK.get("DEFAULT_THROTTLE_RATES", {}),
+    "ai_chat": "10/minute",
+    "ai_chat_user": "20/hour",
 }

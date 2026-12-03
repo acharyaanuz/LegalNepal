@@ -21,4 +21,5 @@ urlpatterns = [
     path("api/legal/", include("legal_information.urls")),
     path("api/consultations/", include("consultations.urls")),
     path("api/favourites/", include("favourites.urls")),
+    path("api/ai/", include("ai_assistant.urls")),
 ]

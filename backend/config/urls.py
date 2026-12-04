@@ -3,6 +3,7 @@ from django.urls import include, path
 from django.http import JsonResponse
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from .assistant_views import AssistantChatView
 
 
 def health_check(request):
@@ -21,4 +22,5 @@ urlpatterns = [
     path("api/legal/", include("legal_information.urls")),
     path("api/consultations/", include("consultations.urls")),
     path("api/favourites/", include("favourites.urls")),
+    path("api/assistant/chat/", AssistantChatView.as_view(), name="assistant-chat"),
 ]

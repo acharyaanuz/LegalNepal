@@ -29,8 +29,10 @@ class ConsultationProvider extends ChangeNotifier {
   bool hasActiveConsultationWithLawyer(String lawyerId) {
     final activeStatuses = ['pending', 'accepted'];
     return consultations.any((c) =>
-        (c.lawyerId == lawyerId || c.lawyer?.userId == lawyerId || c.lawyer?.id == lawyerId) 
-        && activeStatuses.contains(c.status.toLowerCase()));
+        (c.lawyerId == lawyerId ||
+            c.lawyer?.userId == lawyerId ||
+            c.lawyer?.id == lawyerId) &&
+        activeStatuses.contains(c.status.toLowerCase()));
   }
 
   // Get filtered lawyers excluding those with active consultations
@@ -40,11 +42,13 @@ class ConsultationProvider extends ChangeNotifier {
         .map((c) => c.lawyer?.userId ?? c.lawyerId)
         .where((id) => id.isNotEmpty)
         .toSet();
-    return allLawyers.where((lawyer) => 
-        lawyer.userId.isNotEmpty && !excludedLawyerUserIds.contains(lawyer.userId)
-    ).toList();
+    return allLawyers
+        .where((lawyer) =>
+            lawyer.userId.isNotEmpty &&
+            !excludedLawyerUserIds.contains(lawyer.userId))
+        .toList();
   }
-  
+
   // Get lawyer User IDs with active consultations (for UI display)
   Set<String> get lawyersWithActiveConsultationUserIds {
     final activeStatuses = ['pending', 'accepted'];
@@ -66,8 +70,7 @@ class ConsultationProvider extends ChangeNotifier {
           [];
       consultations = items
           .whereType<Map>()
-          .map((item) =>
-              Consultation.fromJson(Map<String, dynamic>.from(item)))
+          .map((item) => Consultation.fromJson(Map<String, dynamic>.from(item)))
           .toList();
     } catch (_) {
       error = 'Unable to load consultations';
@@ -80,7 +83,8 @@ class ConsultationProvider extends ChangeNotifier {
   Future<void> loadLawyerDashboardStats() async {
     try {
       final data = await _api.getJson('lawyers/dashboard-stats/');
-      dashboardStats = data.map((key, value) => MapEntry(key, int.tryParse(value.toString()) ?? 0));
+      dashboardStats = data.map(
+          (key, value) => MapEntry(key, int.tryParse(value.toString()) ?? 0));
       notifyListeners();
     } catch (_) {
       // Keep the consultation list usable if stats are temporarily unavailable.
@@ -115,7 +119,7 @@ class ConsultationProvider extends ChangeNotifier {
         'scheduled_at': preferredDate.toIso8601String(),
         'preferred_date': preferredDate.toIso8601String(),
         'method': method,
-        'description': notes ?? category,
+        'description': notes?.trim() ?? '',
         'notes': notes,
       });
       await loadConsultations();
@@ -132,27 +136,13 @@ class ConsultationProvider extends ChangeNotifier {
   Future<bool> cancelConsultation(String id) async {
     try {
       final index = consultations.indexWhere((c) => c.id == id);
-      if (index != -1) {
-        final existing = consultations[index];
-        consultations[index] = Consultation(
-          id: existing.id,
-          clientId: existing.clientId,
-          lawyerId: existing.lawyerId,
-          category: existing.category,
-          preferredDate: existing.preferredDate,
-          method: existing.method,
-          status: 'cancelled',
-          notes: existing.notes,
-          createdAt: existing.createdAt,
-          updatedAt: DateTime.now(),
-          lawyer: existing.lawyer,
-          meetingLink: existing.meetingLink,
-          address: existing.address,
-        );
-        notifyListeners();
-      }
+      if (index == -1) return false;
+      await _api.patchJson('consultations/$id/', {'status': 'cancelled'});
+      await loadConsultations();
       return true;
-    } catch (_) {
+    } catch (e) {
+      error = e is ApiException ? e.message : 'Unable to cancel consultation';
+      notifyListeners();
       return false;
     }
   }

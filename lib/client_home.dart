@@ -10,6 +10,7 @@ import 'profile.dart';
 import 'services/lawyer_provider.dart';
 import 'services/consultation_provider.dart';
 import 'services/auth_provider.dart';
+import 'services/legal_content_provider.dart';
 
 class ClientHomeScreen extends StatefulWidget {
   const ClientHomeScreen({super.key});
@@ -40,6 +41,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       context.read<LawyerProvider>().loadCategories();
       context.read<LawyerProvider>().loadSavedLawyers();
       context.read<ConsultationProvider>().loadConsultations();
+      context.read<LegalContentProvider>().loadGuides();
     });
   }
 
@@ -143,23 +145,25 @@ class HomeDashboard extends StatelessWidget {
                     children: [
                       Text(
                         'Hello, $name!',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: AppColors.textWhite,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  color: AppColors.textWhite,
+                                  fontWeight: FontWeight.bold,
+                                ),
                       ),
                       Text(
                         'Find legal help you trust',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textWhite.withValues(alpha: 0.8),
-                        ),
+                              color: AppColors.textWhite.withValues(alpha: 0.8),
+                            ),
                       ),
                     ],
                   );
                 },
               ),
               background: Container(
-                decoration: const BoxDecoration(gradient: AppGradients.heroGradient),
+                decoration:
+                    const BoxDecoration(gradient: AppGradients.heroGradient),
                 child: Stack(
                   children: [
                     Positioned(
@@ -182,16 +186,22 @@ class HomeDashboard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: AppColors.textWhite.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.2)),
+                          border: Border.all(
+                              color:
+                                  AppColors.textWhite.withValues(alpha: 0.2)),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.gavel, color: AppColors.textWhite, size: 24),
+                            Icon(Icons.gavel,
+                                color: AppColors.textWhite, size: 24),
                             SizedBox(width: 8),
                             Text(
                               'LegalNepal',
-                              style: TextStyle(color: AppColors.textWhite, fontWeight: FontWeight.bold, fontSize: 16),
+                              style: TextStyle(
+                                  color: AppColors.textWhite,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16),
                             ),
                           ],
                         ),
@@ -210,28 +220,30 @@ class HomeDashboard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Search bar
-                  Consumer<LawyerProvider>(
-                    builder: (context, provider, _) {
-                      return AppSearchBar(
-                        controller: TextEditingController(),
-                        hintText: 'Search lawyers or legal services...',
-                        onChanged: provider.setSearchQuery,
-                        onFilterTap: () => _showFilterSheet(context),
-                      );
-                    },
+                  _ClientLawyerSearchBar(
+                    onFilterTap: () => _showFilterSheet(context),
                   ),
                   const SizedBox(height: 24),
                   // Quick actions
+                  const SizedBox(height: 24),
                   _QuickActionsRow(),
                   const SizedBox(height: 24),
                   // Categories
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Legal Categories', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      Text('Legal Categories',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold)),
                       TextButton(
-                        onPressed: () => Navigator.pushNamed(context, '/categories'),
-                        child: const Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                        onPressed: () =>
+                            Navigator.pushNamed(context, '/categories'),
+                        child: const Text('View All',
+                            style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
@@ -239,7 +251,8 @@ class HomeDashboard extends StatelessWidget {
                   Consumer<LawyerProvider>(
                     builder: (context, provider, _) {
                       if (provider.isLoading) {
-                        return const AppLoadingIndicator(message: 'Loading categories...');
+                        return const AppLoadingIndicator(
+                            message: 'Loading categories...');
                       }
                       return SizedBox(
                         height: 160,
@@ -249,12 +262,16 @@ class HomeDashboard extends StatelessWidget {
                           itemBuilder: (context, index) {
                             final cat = provider.categories[index];
                             return Padding(
-                              padding: EdgeInsets.only(right: index == provider.categories.length - 1 ? 0 : 12),
+                              padding: EdgeInsets.only(
+                                  right: index == provider.categories.length - 1
+                                      ? 0
+                                      : 12),
                               child: CategoryCard(
                                 category: cat,
                                 onTap: () {
                                   provider.setCategoryFilter(cat.title);
-                                  Navigator.pushNamed(context, '/lawyer-search');
+                                  Navigator.pushNamed(
+                                      context, '/lawyer-search');
                                 },
                               ),
                             );
@@ -268,10 +285,18 @@ class HomeDashboard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Top Lawyers', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      Text('Top Lawyers',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold)),
                       TextButton(
-                        onPressed: () => Navigator.pushNamed(context, '/lawyer-search'),
-                        child: const Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                        onPressed: () =>
+                            Navigator.pushNamed(context, '/lawyer-search'),
+                        child: const Text('View All',
+                            style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
@@ -280,18 +305,23 @@ class HomeDashboard extends StatelessWidget {
                     builder: (context, provider, _) {
                       final topLawyers = provider.allLawyers.take(4).toList();
                       if (provider.isLoading && topLawyers.isEmpty) {
-                        return const AppLoadingIndicator(message: 'Loading lawyers...');
+                        return const AppLoadingIndicator(
+                            message: 'Loading lawyers...');
                       }
                       return Column(
-                        children: topLawyers.map((lawyer) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: LawyerCard(
-                            lawyer: lawyer,
-                            onTap: () => _showLawyerDetail(context, lawyer),
-                            onSave: () => provider.toggleSaveLawyer(lawyer),
-                            isSaved: provider.isLawyerSaved(lawyer.id),
-                          ),
-                        )).toList(),
+                        children: topLawyers
+                            .map((lawyer) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: LawyerCard(
+                                    lawyer: lawyer,
+                                    onTap: () =>
+                                        _showLawyerDetail(context, lawyer),
+                                    onSave: () =>
+                                        provider.toggleSaveLawyer(lawyer),
+                                    isSaved: provider.isLawyerSaved(lawyer.id),
+                                  ),
+                                ))
+                            .toList(),
                       );
                     },
                   ),
@@ -300,10 +330,17 @@ class HomeDashboard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Legal Guides', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      Text('Legal Guides',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold)),
                       TextButton(
-                        onPressed: () {}, // TODO: Navigate to guides
-                        child: const Text('View All', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                        onPressed: () => showLegalGuides(context),
+                        child: const Text('View All',
+                            style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
@@ -337,41 +374,106 @@ class HomeDashboard extends StatelessWidget {
   }
 }
 
+class _ClientLawyerSearchBar extends StatefulWidget {
+  final VoidCallback onFilterTap;
+
+  const _ClientLawyerSearchBar({required this.onFilterTap});
+
+  @override
+  State<_ClientLawyerSearchBar> createState() => _ClientLawyerSearchBarState();
+}
+
+class _ClientLawyerSearchBarState extends State<_ClientLawyerSearchBar> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<LawyerProvider>(
+      builder: (context, provider, _) => AppSearchBar(
+        controller: _controller,
+        hintText: 'Search lawyers or describe your issue...',
+        onChanged: provider.setSearchQuery,
+        onClear: () {
+          _controller.clear();
+          provider.setSearchQuery('');
+        },
+        onFilterTap: widget.onFilterTap,
+        onAiTap: () => Navigator.pushNamed(
+          context,
+          '/assistant',
+          arguments: _controller.text.trim(),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickActionsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = [
-      _QuickAction(icon: Icons.search, label: 'Find Lawyer', color: AppColors.primary, onTap: () => Navigator.pushNamed(context, '/lawyer-search')),
-      _QuickAction(icon: Icons.chat_bubble_outline, label: 'Consultation', color: AppColors.secondary, onTap: () => Navigator.pushNamed(context, '/consultations')),
-      _QuickAction(icon: Icons.menu_book, label: 'Legal Guides', color: AppColors.accent, onTap: () {}),
-      _QuickAction(icon: Icons.bookmark_outline, label: 'Saved', color: const Color(0xFF8B5CF6), onTap: () => Navigator.pushNamed(context, '/saved-lawyers')),
+      _QuickAction(
+          icon: Icons.search,
+          label: 'Find Lawyer',
+          color: AppColors.primary,
+          onTap: () => Navigator.pushNamed(context, '/lawyer-search')),
+      _QuickAction(
+          icon: Icons.chat_bubble_outline,
+          label: 'Consultation',
+          color: AppColors.secondary,
+          onTap: () => Navigator.pushNamed(context, '/consultations')),
+      _QuickAction(
+          icon: Icons.menu_book,
+          label: 'Legal Guides',
+          color: AppColors.accent,
+          onTap: () => showLegalGuides(context)),
+      _QuickAction(
+          icon: Icons.bookmark_outline,
+          label: 'Saved',
+          color: const Color(0xFF8B5CF6),
+          onTap: () => Navigator.pushNamed(context, '/saved-lawyers')),
     ];
 
     return Row(
-      children: actions.map((action) => Expanded(
-        child: Padding(
-          padding: EdgeInsets.only(right: action == actions.last ? 0 : 12),
-          child: InkWell(
-            onTap: action.onTap,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                color: action.color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: action.color.withValues(alpha: 0.2)),
-              ),
-              child: Column(
-                children: [
-                  Icon(action.icon, color: action.color, size: 28),
-                  const SizedBox(height: 8),
-                  Text(action.label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: action.color), textAlign: TextAlign.center),
-                ],
-              ),
-            ),
-          ),
-        ),
-      )).toList(),
+      children: actions
+          .map((action) => Expanded(
+                child: Padding(
+                  padding:
+                      EdgeInsets.only(right: action == actions.last ? 0 : 12),
+                  child: InkWell(
+                    onTap: action.onTap,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        color: action.color.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                            color: action.color.withValues(alpha: 0.2)),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(action.icon, color: action.color, size: 28),
+                          const SizedBox(height: 8),
+                          Text(action.label,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: action.color),
+                              textAlign: TextAlign.center),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ))
+          .toList(),
     );
   }
 }
@@ -382,85 +484,201 @@ class _QuickAction {
   final Color color;
   final VoidCallback onTap;
 
-  _QuickAction({required this.icon, required this.label, required this.color, required this.onTap});
+  _QuickAction(
+      {required this.icon,
+      required this.label,
+      required this.color,
+      required this.onTap});
 }
 
 class _LegalGuidesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final guides = [
-      {'title': 'Understanding Divorce Law in Nepal', 'category': 'Family Law', 'time': '5 min', 'icon': Icons.family_restroom, 'color': AppColors.primary},
-      {'title': 'Your Rights During Police Interrogation', 'category': 'Criminal Law', 'time': '7 min', 'icon': Icons.gavel, 'color': AppColors.secondary},
-      {'title': 'Property Registration Process', 'category': 'Property Law', 'time': '6 min', 'icon': Icons.home_work, 'color': AppColors.accent},
-      {'title': 'Starting a Business in Nepal', 'category': 'Business Law', 'time': '8 min', 'icon': Icons.business_center, 'color': const Color(0xFF8B5CF6)},
-    ];
-
-    return SizedBox(
-      height: 200,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: guides.length,
-        itemBuilder: (context, index) {
-          final guide = guides[index];
-          return Container(
-            width: 280,
-            margin: EdgeInsets.only(right: index == guides.length - 1 ? 0 : 12),
-            child: Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () {},
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: (guide['color'] as Color).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(guide['icon'] as IconData, color: guide['color'] as Color, size: 28),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        guide['title'] as String,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
+    return Consumer<LegalContentProvider>(
+      builder: (context, provider, _) {
+        if (provider.isLoading && provider.guides.isEmpty) {
+          return const SizedBox(
+              height: 120, child: Center(child: CircularProgressIndicator()));
+        }
+        if (provider.guides.isEmpty) {
+          return Row(children: [
+            Expanded(
+                child: Text(
+                    provider.error ??
+                        'No legal guides have been published yet.',
+                    style: Theme.of(context).textTheme.bodyMedium)),
+            if (provider.error != null)
+              IconButton(
+                  onPressed: provider.loadGuides,
+                  icon: const Icon(Icons.refresh)),
+          ]);
+        }
+        final guides = provider.guides.take(6).toList();
+        return SizedBox(
+          height: 200,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: guides.length,
+            itemBuilder: (context, index) {
+              final guide = guides[index];
+              return Container(
+                width: 280,
+                margin:
+                    EdgeInsets.only(right: index == guides.length - 1 ? 0 : 12),
+                child: Card(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => showLegalGuide(context, guide),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: (guide['color'] as Color).withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Text(
-                              guide['category'] as String,
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: guide['color'] as Color),
-                            ),
+                            child: const Icon(Icons.menu_book,
+                                color: AppColors.primary, size: 28),
                           ),
-                          const Spacer(),
+                          const SizedBox(height: 12),
                           Text(
-                            guide['time'] as String,
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textLight),
+                            guide.title,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.secondary
+                                      .withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  guide.category,
+                                  style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.secondary),
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                '${guide.readingTimeMins} min read',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(color: AppColors.textLight),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          );
-        },
-      ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
+}
+
+void showLegalGuides(BuildContext context) {
+  final guides = context.read<LegalContentProvider>().guides;
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) => SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(sheetContext).size.height * 0.8,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Legal Guides',
+                style: Theme.of(sheetContext).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            for (final guide in guides)
+              ListTile(
+                leading: const Icon(Icons.menu_book, color: AppColors.primary),
+                title: Text(guide.title),
+                subtitle: Text(guide.category),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  showLegalGuide(context, guide);
+                },
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+void showLegalGuide(BuildContext context, Guide guide) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) => SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(sheetContext).size.height * 0.85,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(guide.category,
+                style: Theme.of(sheetContext)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: AppColors.secondary)),
+            const SizedBox(height: 8),
+            Text(guide.title,
+                style: Theme.of(sheetContext)
+                    .textTheme
+                    .headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold)),
+            if (guide.summary.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(guide.summary,
+                  style: Theme.of(sheetContext).textTheme.titleMedium),
+            ],
+            const SizedBox(height: 20),
+            SelectableText(guide.content,
+                style: Theme.of(sheetContext)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(height: 1.6)),
+            if (guide.authorName?.isNotEmpty == true) ...[
+              const SizedBox(height: 20),
+              Text('Reviewed by ${guide.authorName}',
+                  style: Theme.of(sheetContext).textTheme.bodySmall),
+            ],
+            if (guide.sourceUrl?.isNotEmpty == true) ...[
+              const SizedBox(height: 12),
+              Text('Source',
+                  style: Theme.of(sheetContext).textTheme.titleSmall),
+              SelectableText(guide.sourceUrl!,
+                  style: Theme.of(sheetContext).textTheme.bodySmall),
+            ],
+          ]),
+        ),
+      ),
+    ),
+  );
 }
 
 class _FilterBottomSheet extends StatefulWidget {
@@ -500,7 +718,11 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Filters', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                Text('Filters',
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold)),
                 TextButton(
                   onPressed: () {
                     setState(() {
@@ -510,7 +732,10 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                       _verifiedOnly = false;
                     });
                   },
-                  child: const Text('Reset', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                  child: const Text('Reset',
+                      style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -523,43 +748,80 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Category
-                  Text('Category', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text('Category',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      'All', 'Family Law', 'Criminal Law', 'Property Law',
-                      'Business Law', 'Employment Law', 'Civil Law',
-                      'Immigration Law', 'Consumer Rights',
-                    ].map((cat) => FilterChip(
-                      label: Text(cat),
-                      selected: _selectedCategory == cat || (_selectedCategory == null && cat == 'All'),
-                      onSelected: (_) => setState(() => _selectedCategory = cat == 'All' ? null : cat),
-                      selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                      backgroundColor: AppColors.backgroundLight,
-                    )).toList(),
+                      'All',
+                      'Family Law',
+                      'Criminal Law',
+                      'Property Law',
+                      'Business Law',
+                      'Employment Law',
+                      'Civil Law',
+                      'Immigration Law',
+                      'Consumer Rights',
+                    ]
+                        .map((cat) => FilterChip(
+                              label: Text(cat),
+                              selected: _selectedCategory == cat ||
+                                  (_selectedCategory == null && cat == 'All'),
+                              onSelected: (_) => setState(() =>
+                                  _selectedCategory =
+                                      cat == 'All' ? null : cat),
+                              selectedColor:
+                                  AppColors.primary.withValues(alpha: 0.2),
+                              backgroundColor: AppColors.backgroundLight,
+                            ))
+                        .toList(),
                   ),
                   const SizedBox(height: 24),
                   // Location
-                  Text('Location', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text('Location',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      'All', 'Kathmandu', 'Pokhara', 'Biratnagar', 'Lalitpur', 'Bharatpur', 'Janakpur',
-                    ].map((loc) => FilterChip(
-                      label: Text(loc),
-                      selected: _selectedLocation == loc || (_selectedLocation == null && loc == 'All'),
-                      onSelected: (_) => setState(() => _selectedLocation = loc == 'All' ? null : loc),
-                      selectedColor: AppColors.secondary.withValues(alpha: 0.2),
-                      backgroundColor: AppColors.backgroundLight,
-                    )).toList(),
+                      'All',
+                      'Kathmandu',
+                      'Pokhara',
+                      'Biratnagar',
+                      'Lalitpur',
+                      'Bharatpur',
+                      'Janakpur',
+                    ]
+                        .map((loc) => FilterChip(
+                              label: Text(loc),
+                              selected: _selectedLocation == loc ||
+                                  (_selectedLocation == null && loc == 'All'),
+                              onSelected: (_) => setState(() =>
+                                  _selectedLocation =
+                                      loc == 'All' ? null : loc),
+                              selectedColor:
+                                  AppColors.secondary.withValues(alpha: 0.2),
+                              backgroundColor: AppColors.backgroundLight,
+                            ))
+                        .toList(),
                   ),
                   const SizedBox(height: 24),
                   // Fee Range
-                  Text('Fee Range: Rs. ${_feeRange.start.round()} - Rs. ${_feeRange.end.round()}', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                      'Fee Range: Rs. ${_feeRange.start.round()} - Rs. ${_feeRange.end.round()}',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
                   RangeSlider(
                     values: _feeRange,
@@ -572,9 +834,11 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                   const SizedBox(height: 24),
                   // Verified only
                   CheckboxListTile(
-                    title: Text('Verified Lawyers Only', style: Theme.of(context).textTheme.titleMedium),
+                    title: Text('Verified Lawyers Only',
+                        style: Theme.of(context).textTheme.titleMedium),
                     value: _verifiedOnly,
-                    onChanged: (value) => setState(() => _verifiedOnly = value ?? false),
+                    onChanged: (value) =>
+                        setState(() => _verifiedOnly = value ?? false),
                     activeColor: AppColors.primary,
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
@@ -640,12 +904,22 @@ class _LawyerDetailSheet extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 36,
-                        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                        backgroundImage: lawyer.avatarUrl.isNotEmpty ? NetworkImage(lawyer.avatarUrl) : null,
+                        backgroundColor:
+                            AppColors.primary.withValues(alpha: 0.1),
+                        backgroundImage: lawyer.avatarUrl.isNotEmpty
+                            ? NetworkImage(lawyer.avatarUrl)
+                            : null,
                         child: lawyer.avatarUrl.isEmpty
                             ? Text(
-                                lawyer.name.split(' ').map((n) => n[0]).take(2).join(),
-                                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                lawyer.name
+                                    .split(' ')
+                                    .map((n) => n[0])
+                                    .take(2)
+                                    .join(),
+                                style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary),
                               )
                             : null,
                       ),
@@ -659,12 +933,16 @@ class _LawyerDetailSheet extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     lawyer.name,
-                                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
                                   ),
                                 ),
                                 if (lawyer.verified)
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
                                       color: AppColors.primary,
                                       borderRadius: BorderRadius.circular(6),
@@ -672,9 +950,15 @@ class _LawyerDetailSheet extends StatelessWidget {
                                     child: const Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.verified, size: 12, color: AppColors.textWhite),
+                                        Icon(Icons.verified,
+                                            size: 12,
+                                            color: AppColors.textWhite),
                                         SizedBox(width: 4),
-                                        Text('Verified', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textWhite)),
+                                        Text('Verified',
+                                            style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.textWhite)),
                                       ],
                                     ),
                                   ),
@@ -683,18 +967,36 @@ class _LawyerDetailSheet extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               lawyer.specialization,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.w500),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                      color: AppColors.secondary,
+                                      fontWeight: FontWeight.w500),
                             ),
                             const SizedBox(height: 2),
                             Row(
                               children: [
-                                const Icon(Icons.star, size: 14, color: AppColors.accent),
+                                const Icon(Icons.star,
+                                    size: 14, color: AppColors.accent),
                                 const SizedBox(width: 4),
-                                Text('${lawyer.experienceYears} years experience', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
+                                Text(
+                                    '${lawyer.experienceYears} years experience',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                            color: AppColors.textMedium)),
                                 const SizedBox(width: 16),
-                                const Icon(Icons.location_on, size: 14, color: AppColors.textLight),
+                                const Icon(Icons.location_on,
+                                    size: 14, color: AppColors.textLight),
                                 const SizedBox(width: 4),
-                                Text(lawyer.location, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium)),
+                                Text(lawyer.location,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                            color: AppColors.textMedium)),
                               ],
                             ),
                           ],
@@ -703,37 +1005,82 @@ class _LawyerDetailSheet extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
+                  if (lawyer.isDemo) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3D6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Fictional sample profile only. This is not a real or verified lawyer; booking is disabled.',
+                        style:
+                            TextStyle(fontSize: 12, color: Color(0xFF704900)),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   // Fee
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                      border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.currency_rupee, color: AppColors.primary, size: 24),
+                        const Icon(Icons.currency_rupee,
+                            color: AppColors.primary, size: 24),
                         const SizedBox(width: 8),
                         Text(
                           'Rs. ${lawyer.fee?.toStringAsFixed(0) ?? 0}',
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary),
                         ),
                         Text(
                           ' / consultation',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textMedium),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(color: AppColors.textMedium),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 24),
                   // Details sections
-                  _DetailSection(title: 'Languages', children: lawyer.languages.map((l) => Text(l, style: Theme.of(context).textTheme.bodyMedium)).toList()),
-                  _DetailSection(title: 'Practice Areas', children: (lawyer.practiceAreas ?? [lawyer.specialization]).map((l) => Text(l, style: Theme.of(context).textTheme.bodyMedium)).toList()),
+                  _DetailSection(
+                      title: 'Languages',
+                      children: lawyer.languages
+                          .map((l) => Text(l,
+                              style: Theme.of(context).textTheme.bodyMedium))
+                          .toList()),
+                  _DetailSection(
+                      title: 'Practice Areas',
+                      children: (lawyer.practiceAreas ??
+                              [lawyer.specialization])
+                          .map((l) => Text(l,
+                              style: Theme.of(context).textTheme.bodyMedium))
+                          .toList()),
                   if (lawyer.education != null)
-                    _DetailSection(title: 'Education', children: [Text(lawyer.education!, style: Theme.of(context).textTheme.bodyMedium)]),
+                    _DetailSection(title: 'Education', children: [
+                      Text(lawyer.education!,
+                          style: Theme.of(context).textTheme.bodyMedium)
+                    ]),
                   if (lawyer.bio != null)
-                    _DetailSection(title: 'About', children: [Text(lawyer.bio!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textMedium))]),
+                    _DetailSection(title: 'About', children: [
+                      Text(lawyer.bio!,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(color: AppColors.textMedium))
+                    ]),
                 ],
               ),
             ),
@@ -756,12 +1103,16 @@ class _LawyerDetailSheet extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: AppPrimaryButton(
-                        label: 'Book Consultation',
+                        label: lawyer.isDemo
+                            ? 'Sample profile'
+                            : 'Book Consultation',
                         icon: Icons.calendar_month,
-                        onPressed: () {
-                          Navigator.pop(context);
-                          Navigator.pushNamed(context, '/consultations');
-                        },
+                        onPressed: lawyer.isDemo
+                            ? null
+                            : () {
+                                Navigator.pop(context);
+                                Navigator.pushNamed(context, '/consultations');
+                              },
                       ),
                     ),
                   ],
@@ -786,19 +1137,26 @@ class _DetailSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        Text(title,
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: children.map((c) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: c,
-          )).toList(),
+          children: children
+              .map((c) => Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.backgroundLight,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: c,
+                  ))
+              .toList(),
         ),
         const SizedBox(height: 20),
       ],

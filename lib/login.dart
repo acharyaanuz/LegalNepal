@@ -46,7 +46,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (success) {
-      Navigator.pushReplacementNamed(context, _role == 'client' ? '/home' : '/lawyer-home');
+      Navigator.pushReplacementNamed(
+          context, _role == 'client' ? '/home' : '/lawyer-home');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -78,24 +79,27 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.textWhite.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 2),
+                        border: Border.all(
+                            color: AppColors.textWhite.withValues(alpha: 0.3),
+                            width: 2),
                       ),
-                      child: const Icon(Icons.balance, size: 56, color: AppColors.textWhite),
+                      child: const Icon(Icons.balance,
+                          size: 56, color: AppColors.textWhite),
                     ),
                     const SizedBox(height: 24),
                     Text(
                       'Welcome Back',
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: AppColors.textWhite,
-                        fontWeight: FontWeight.bold,
-                      ),
+                            color: AppColors.textWhite,
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Sign in to continue to LegalNepal',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textWhite.withValues(alpha: 0.8),
-                      ),
+                            color: AppColors.textWhite.withValues(alpha: 0.8),
+                          ),
                     ),
                     const SizedBox(height: 32),
                     // Card form
@@ -110,9 +114,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             // Role selector
                             Text(
                               'I am a',
-                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                color: AppColors.textMedium,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: AppColors.textMedium,
+                                  ),
                             ),
                             const SizedBox(height: 10),
                             Row(
@@ -161,7 +168,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               obscureText: _obscurePassword,
                               suffixIcon: IconButton(
                                 icon: Icon(
-                                  _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
                                   color: AppColors.textLight,
                                 ),
                                 onPressed: _togglePasswordVisibility,
@@ -179,12 +188,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               alignment: Alignment.centerRight,
                               child: TextButton(
                                 onPressed: () {
-                                  // TODO: Forgot password flow
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Forgot password feature coming soon')),
+                                    const SnackBar(
+                                        content: Text(
+                                            'Password reset is not configured. Please contact the app administrator.')),
                                   );
                                 },
-                                child: const Text('Forgot Password?', style: TextStyle(color: AppColors.primary)),
+                                child: const Text('Forgot Password?',
+                                    style: TextStyle(color: AppColors.primary)),
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -210,10 +221,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Text(
                           "Don't have an account?",
-                          style: TextStyle(color: AppColors.textWhite.withValues(alpha: 0.8)),
+                          style: TextStyle(
+                              color:
+                                  AppColors.textWhite.withValues(alpha: 0.8)),
                         ),
                         TextButton(
-                          onPressed: () => Navigator.pushNamed(context, '/register'),
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/register'),
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.textWhite,
                             padding: EdgeInsets.zero,
@@ -262,16 +276,22 @@ class _RoleChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: selected ? AppColors.textWhite : AppColors.textWhite.withValues(alpha: 0.15),
+          color: selected
+              ? AppColors.textWhite
+              : AppColors.textWhite.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.textWhite.withValues(alpha: 0.3),
+            color: selected
+                ? AppColors.primary
+                : AppColors.textWhite.withValues(alpha: 0.3),
             width: selected ? 2 : 1,
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, size: 24, color: selected ? AppColors.primary : AppColors.textWhite),
+            Icon(icon,
+                size: 24,
+                color: selected ? AppColors.primary : AppColors.textWhite),
             const SizedBox(height: 6),
             Text(
               label,

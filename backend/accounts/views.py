@@ -1,8 +1,9 @@
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from .serializers import RegistrationSerializer, UserSerializer
 
 User = get_user_model()
@@ -65,3 +66,27 @@ class LoginView(APIView):
             "access": str(refresh.access_token),
             "refresh": str(refresh),
         })
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        current_password = request.data.get("current_password", "")
+        new_password = request.data.get("new_password", "")
+        if not request.user.check_password(current_password):
+            raise serializers.ValidationError({"current_password": "Current password is incorrect."})
+        validate_password(new_password, user=request.user)
+        request.user.set_password(new_password)
+        request.user.save(update_fields=["password"])
+        return Response({"detail": "Password updated."}, status=status.HTTP_200_OK)
+
+
+class DeleteAccountView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request):
+        if not request.user.check_password(request.data.get("password", "")):
+            raise serializers.ValidationError({"password": "Password is incorrect."})
+        request.user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from django.db.models import Q, TextField
 from django.db.models.functions import Cast
 from django.db.models import Count
+from django.conf import settings
 from rest_framework.views import APIView
 from consultations.models import Consultation
 from .models import LawyerProfile
@@ -37,9 +38,9 @@ class LawyerListCreateView(generics.ListCreateAPIView):
     serializer_class = LawyerProfileSerializer
 
     def get_queryset(self):
-        qs = LawyerProfile.objects.select_related("user").all()
+        qs = LawyerProfile.objects.select_related("user").all().order_by("id")
         if self.request.method == "GET":
-            qs = qs.filter(is_verified=True)
+            qs = qs.filter(Q(is_verified=True) | Q(is_demo=True)) if settings.DEBUG else qs.filter(is_verified=True)
         city = self.request.query_params.get("city")
         specialization = self.request.query_params.get("specialization")
         if city:
@@ -76,6 +77,12 @@ class LawyerDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        if settings.DEBUG:
+            visible_profiles = Q(is_verified=True) | Q(is_demo=True)
+            if self.request.user.is_authenticated:
+                visible_profiles |= Q(user=self.request.user)
+            queryset = queryset.filter(visible_profiles)
+            return queryset
         if self.request.user.is_authenticated:
             return queryset.filter(Q(is_verified=True) | Q(user=self.request.user))
         return queryset.filter(is_verified=True)

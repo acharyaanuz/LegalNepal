@@ -124,9 +124,7 @@ class AppPrimaryButton extends StatelessWidget {
           : Icon(icon ?? Icons.arrow_forward),
       label: Text(label),
     );
-    return fullWidth
-        ? SizedBox(width: double.infinity, child: button)
-        : button;
+    return fullWidth ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
 
@@ -151,9 +149,7 @@ class AppSecondaryButton extends StatelessWidget {
       icon: Icon(icon),
       label: Text(label),
     );
-    return fullWidth
-        ? SizedBox(width: double.infinity, child: button)
-        : button;
+    return fullWidth ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
 
@@ -214,6 +210,7 @@ class AppSearchBar extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final VoidCallback? onClear;
   final VoidCallback? onFilterTap;
+  final VoidCallback? onAiTap;
 
   const AppSearchBar({
     super.key,
@@ -222,6 +219,7 @@ class AppSearchBar extends StatelessWidget {
     this.onChanged,
     this.onClear,
     this.onFilterTap,
+    this.onAiTap,
   });
 
   @override
@@ -235,6 +233,13 @@ class AppSearchBar extends StatelessWidget {
         suffixIcon: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (onAiTap != null)
+              IconButton(
+                tooltip: 'Ask AI to find a lawyer',
+                icon: const Icon(Icons.auto_awesome),
+                color: AppColors.secondary,
+                onPressed: onAiTap,
+              ),
             if (controller.text.isNotEmpty)
               IconButton(
                 icon: const Icon(Icons.close),
@@ -393,8 +398,26 @@ class LawyerCard extends StatelessWidget {
             lawyer.name.isEmpty ? '?' : lawyer.name[0].toUpperCase(),
           ),
         ),
-        title: Text(lawyer.name),
-        subtitle: Text('${lawyer.specialization} • ${lawyer.location}'),
+        title: Row(children: [
+          Expanded(
+              child: Text(lawyer.name,
+                  maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (lawyer.isDemo) const _DemoProfileBadge(),
+        ]),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${lawyer.specialization} • ${lawyer.location}',
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (lawyer.isDemo)
+              const Text('SAMPLE ONLY · NOT A REAL LAWYER',
+                  style: TextStyle(
+                      fontSize: 9,
+                      color: AppColors.error,
+                      fontWeight: FontWeight.w700)),
+          ],
+        ),
         trailing: IconButton(
           onPressed: onSave,
           icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_outline),
@@ -402,4 +425,26 @@ class LawyerCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DemoProfileBadge extends StatelessWidget {
+  const _DemoProfileBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3D6),
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: const Text(
+          'SAMPLE',
+          style: TextStyle(
+            color: Color(0xFF8A5A00),
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
 }

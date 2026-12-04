@@ -10,7 +10,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
   late AnimationController _logoController;
   late AnimationController _textController;
   late Animation<double> _logoScale;
@@ -40,17 +41,27 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     _textFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _textController, curve: Curves.easeOut),
     );
-    _textSlide = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+    _textSlide =
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
       CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic),
     );
 
-    _startAnimation();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startAnimation();
+    });
   }
 
   void _startAnimation() async {
-    await _logoController.forward();
-    await _textController.forward();
-    await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
+    final sessionRestore = context.read<AuthProvider>().restoreSession();
+    _logoController.forward();
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    _textController.forward();
+
+    // Fail-safe fallback timer to guarantee navigation never hangs on a black screen
+    await Future.delayed(const Duration(seconds: 2));
+    await sessionRestore;
     _navigateNext();
   }
 
@@ -58,7 +69,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     if (!mounted) return;
     final auth = context.read<AuthProvider>();
     if (auth.isLoggedIn) {
-      Navigator.pushReplacementNamed(context, auth.isLawyer ? '/lawyer-home' : '/home');
+      Navigator.pushReplacementNamed(
+        context,
+        auth.isLawyer ? '/lawyer-home' : '/home',
+      );
     } else {
       Navigator.pushReplacementNamed(context, '/onboarding');
     }
@@ -92,16 +106,20 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         decoration: BoxDecoration(
                           color: AppColors.textWhite.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 2),
+                          border: Border.all(
+                              color: AppColors.textWhite.withValues(alpha: 0.3),
+                              width: 2),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primaryDark.withValues(alpha: 0.3),
+                              color:
+                                  AppColors.primaryDark.withValues(alpha: 0.3),
                               blurRadius: 30,
                               offset: const Offset(0, 10),
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.balance, size: 80, color: AppColors.textWhite),
+                        child: const Icon(Icons.balance,
+                            size: 80, color: AppColors.textWhite),
                       ),
                     ),
                   );
@@ -119,19 +137,24 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         children: [
                           Text(
                             'LegalNepal',
-                            style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                              color: AppColors.textWhite,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -1,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .displayLarge
+                                ?.copyWith(
+                                  color: AppColors.textWhite,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: -1,
+                                ),
                           ),
                           const SizedBox(height: 10),
                           Text(
                             'Legal Support, Made Accessible.',
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: AppColors.textWhite.withValues(alpha: 0.9),
-                              letterSpacing: 0.5,
-                            ),
+                            style:
+                                Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                      color: AppColors.textWhite
+                                          .withValues(alpha: 0.9),
+                                      letterSpacing: 0.5,
+                                    ),
                           ),
                         ],
                       ),
@@ -150,7 +173,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       height: 40,
                       child: CircularProgressIndicator(
                         strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.textWhite.withValues(alpha: 0.8)),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.textWhite.withValues(alpha: 0.8)),
                       ),
                     ),
                   );

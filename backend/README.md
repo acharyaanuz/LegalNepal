@@ -21,6 +21,11 @@ add the starter legal categories. Create an administrator with
 lawyer profiles in Django admin at `/admin/`. Accounts created by the app appear
 under **Accounts > Users** (`/admin/accounts/user/`).
 
+To populate local development with five fictional sample profiles for every
+legal category, run `python manage.py seed_demo_lawyers` with `DJANGO_DEBUG=True`.
+They are marked as samples, remain unverified, cannot be booked, and are hidden
+when `DJANGO_DEBUG=False`. They are not real lawyers or legal service providers.
+
 Edit `.env` before sharing or deploying. `0.0.0.0` binds the development
 server to network interfaces; use it only on a trusted development network.
 Production requires HTTPS, a strong secret, `DEBUG=False`, and explicit hosts.
@@ -29,13 +34,16 @@ API schema: `/api/schema/`; interactive Swagger UI: `/api/docs/`.
 
 ## API
 
-- `POST /api/accounts/register/`, `GET/PATCH /api/accounts/me/`
+- `POST /api/accounts/register/`, `GET/PATCH /api/accounts/me/`,
+  `POST /api/accounts/change-password/`, `DELETE /api/accounts/delete/`
 - `POST /api/auth/token/`, `POST /api/auth/token/refresh/` (JWT)
 - `GET/POST /api/lawyers/`, `GET/PATCH /api/lawyers/{id}/`,
   `GET/POST/PATCH /api/lawyers/me/`
 - `GET /api/legal/categories/`, `GET /api/legal/articles/`,
   `GET /api/legal/articles/{slug}/`; staff manage categories and articles
 - `GET/POST /api/consultations/`, `GET/PATCH /api/consultations/{id}/`
+- `GET/POST /api/consultations/{id}/messages/` for consultation participants
+- `POST /api/consultations/{id}/review/` for completed consultations
 - `GET/POST /api/favourites/lawyers/`, `DELETE /api/favourites/lawyers/{id}/`
 - `GET/POST /api/favourites/articles/`, `DELETE /api/favourites/articles/{id}/`
 
@@ -80,3 +88,11 @@ from the workspace root. For an Android emulator, the default API root is
 `http://10.0.2.2:8001/api`. The Android
 development manifest allows cleartext HTTP for local testing; use HTTPS for a
 production backend.
+
+The client AI lawyer finder uses `POST /api/assistant/chat/` with an
+authenticated client token and a JSON body such as
+`{"message":"I need help with a rental dispute"}`. Configure `AI_API_KEY`,
+`AI_API_URL`, and `AI_MODEL` in the backend `.env`. The default model is
+OpenRouter's `openrouter/free` route. Keep the key on the backend. The service
+sends the issue description and a limited list of verified lawyer profiles to
+OpenRouter and its selected model provider; the app does not save chat messages.

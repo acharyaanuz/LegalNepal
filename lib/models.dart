@@ -60,12 +60,15 @@ class User {
     return User(
       id: json['id']?.toString() ?? '',
       fullName: json['full_name'] ?? json['name'] ?? combinedName,
-      emailOrPhone: json['email_or_phone'] ?? json['phone'] ?? json['email'] ?? '',
+      emailOrPhone:
+          json['email_or_phone'] ?? json['phone'] ?? json['email'] ?? '',
       role: json['role'] ?? 'client',
       avatarUrl: json['avatar_url'],
       bio: json['bio'],
       location: json['location'],
-      languages: json['languages'] != null ? List<String>.from(json['languages']) : null,
+      languages: json['languages'] != null
+          ? List<String>.from(json['languages'])
+          : null,
       experienceYears: json['experience_years'],
       verified: json['verified'] ?? false,
     );
@@ -132,6 +135,7 @@ class Lawyer {
   final String avatarUrl;
   final double? rating;
   final int? reviewCount;
+  final bool isDemo;
   final String? bio;
   final List<String>? practiceAreas;
   final String? education;
@@ -150,6 +154,7 @@ class Lawyer {
     required this.avatarUrl,
     this.rating,
     this.reviewCount,
+    this.isDemo = false,
     this.bio,
     this.practiceAreas,
     this.education,
@@ -169,6 +174,7 @@ class Lawyer {
     String? avatarUrl,
     double? rating,
     int? reviewCount,
+    bool? isDemo,
     String? bio,
     List<String>? practiceAreas,
     String? education,
@@ -187,6 +193,7 @@ class Lawyer {
       avatarUrl: avatarUrl ?? this.avatarUrl,
       rating: rating ?? this.rating,
       reviewCount: reviewCount ?? this.reviewCount,
+      isDemo: isDemo ?? this.isDemo,
       bio: bio ?? this.bio,
       practiceAreas: practiceAreas ?? this.practiceAreas,
       education: education ?? this.education,
@@ -196,45 +203,53 @@ class Lawyer {
 
   factory Lawyer.fromJson(Map<String, dynamic> json) {
     final spec = json['specialization'] ??
-        (json['specializations'] is List && (json['specializations'] as List).isNotEmpty
+        (json['specializations'] is List &&
+                (json['specializations'] as List).isNotEmpty
             ? (json['specializations'] as List).first.toString()
             : (json['specializations']?.toString() ?? 'General Practice'));
-    final loc = json['location'] ??
-        json['city'] ??
-        json['office_address'] ??
-        'Nepal';
+    final loc =
+        json['location'] ?? json['city'] ?? json['office_address'] ?? 'Nepal';
     final feeVal = json['fee'] ?? json['consultation_fee'];
-    final feeDouble = feeVal is num ? feeVal.toDouble() : double.tryParse(feeVal?.toString() ?? '');
+    final feeDouble = feeVal is num
+        ? feeVal.toDouble()
+        : double.tryParse(feeVal?.toString() ?? '');
     final ratingVal = json['rating'];
-    final ratingDouble = ratingVal is num ? ratingVal.toDouble() : double.tryParse(ratingVal?.toString() ?? '');
+    final ratingDouble = ratingVal is num
+        ? ratingVal.toDouble()
+        : double.tryParse(ratingVal?.toString() ?? '');
     final expYears = json['experience_years'] ?? json['years_experience'] ?? 0;
     final isVer = json['verified'] ?? json['is_verified'] ?? false;
     List<String>? practiceList;
     if (json['practice_areas'] != null) {
       practiceList = List<String>.from(json['practice_areas']);
     } else if (json['specializations'] is List) {
-      practiceList = (json['specializations'] as List).map((e) => e.toString()).toList();
+      practiceList =
+          (json['specializations'] as List).map((e) => e.toString()).toList();
     }
 
     // Get user ID from various possible fields
-    final userId = json['user']?.toString() ?? 
-                   json['user_id']?.toString() ?? 
-                   json['lawyer_user_id']?.toString() ?? 
-                   '';
+    final userId = json['user']?.toString() ??
+        json['user_id']?.toString() ??
+        json['lawyer_user_id']?.toString() ??
+        '';
 
     return Lawyer(
       id: json['id']?.toString() ?? '',
       userId: userId,
       name: json['name'] ?? json['user_name'] ?? 'Lawyer',
       specialization: spec,
-      experienceYears: expYears is int ? expYears : int.tryParse(expYears.toString()) ?? 0,
+      experienceYears:
+          expYears is int ? expYears : int.tryParse(expYears.toString()) ?? 0,
       location: loc,
-      languages: json['languages'] != null ? List<String>.from(json['languages']) : ['Nepali', 'English'],
+      languages: json['languages'] != null
+          ? List<String>.from(json['languages'])
+          : ['Nepali', 'English'],
       fee: feeDouble,
       verified: isVer == true || isVer == 'true',
       avatarUrl: json['avatar_url'] ?? '',
       rating: ratingDouble,
       reviewCount: json['review_count'],
+      isDemo: json['is_demo'] == true,
       bio: json['bio'],
       practiceAreas: practiceList,
       education: json['education'],
@@ -256,6 +271,7 @@ class Lawyer {
       'avatar_url': avatarUrl,
       'rating': rating,
       'review_count': reviewCount,
+      'is_demo': isDemo,
       'bio': bio,
       'practice_areas': practiceAreas,
       'education': education,
@@ -274,6 +290,7 @@ class Guide {
   final String? coverImageUrl;
   final DateTime? publishedAt;
   final String? authorName;
+  final String? sourceUrl;
 
   Guide({
     required this.id,
@@ -285,19 +302,25 @@ class Guide {
     this.coverImageUrl,
     this.publishedAt,
     this.authorName,
+    this.sourceUrl,
   });
 
   factory Guide.fromJson(Map<String, dynamic> json) {
+    final content = json['content']?.toString() ?? '';
+    final readingMinutes =
+        ((content.trim().split(RegExp(r'\s+')).length) / 200).ceil();
     return Guide(
       id: json['id']?.toString() ?? '',
-      title: json['title'] ?? '',
-      category: json['category'] ?? '',
-      summary: json['summary'] ?? '',
-      readingTimeMins: json['reading_time_mins'] ?? 0,
-      content: json['content'] ?? '',
-      coverImageUrl: json['cover_image_url'],
-      publishedAt: json['published_at'] != null ? DateTime.parse(json['published_at']) : null,
+      title: json['title']?.toString() ?? '',
+      category: json['category_name']?.toString() ?? '',
+      summary: json['summary']?.toString() ?? '',
+      readingTimeMins: readingMinutes,
+      content: content,
+      publishedAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString())
+          : null,
       authorName: json['author_name'],
+      sourceUrl: json['source_url']?.toString(),
     );
   }
 
@@ -312,6 +335,7 @@ class Guide {
       'cover_image_url': coverImageUrl,
       'published_at': publishedAt?.toIso8601String(),
       'author_name': authorName,
+      'source_url': sourceUrl,
     };
   }
 }
@@ -330,6 +354,9 @@ class Consultation {
   final Lawyer? lawyer;
   final String? meetingLink;
   final String? address;
+  final bool hasReview;
+  final String? clientName;
+  final String? lawyerName;
 
   Consultation({
     required this.id,
@@ -345,21 +372,28 @@ class Consultation {
     this.lawyer,
     this.meetingLink,
     this.address,
+    this.hasReview = false,
+    this.clientName,
+    this.lawyerName,
   });
 
   factory Consultation.fromJson(Map<String, dynamic> json) {
     final rawDate = json['preferred_date'] ?? json['scheduled_at'];
-    final parsedDate = rawDate != null ? (DateTime.tryParse(rawDate.toString()) ?? DateTime.now()) : DateTime.now();
+    final parsedDate = rawDate != null
+        ? (DateTime.tryParse(rawDate.toString()) ?? DateTime.now())
+        : DateTime.now();
 
     Lawyer? lawyerObj;
     if (json['lawyer'] is Map) {
       lawyerObj = Lawyer.fromJson(Map<String, dynamic>.from(json['lawyer']));
     } else if (json['lawyer_details'] is Map) {
-      lawyerObj = Lawyer.fromJson(Map<String, dynamic>.from(json['lawyer_details']));
+      lawyerObj =
+          Lawyer.fromJson(Map<String, dynamic>.from(json['lawyer_details']));
     } else if (json['lawyer_name'] != null) {
       lawyerObj = Lawyer(
         id: json['lawyer']?.toString() ?? json['lawyer_id']?.toString() ?? '',
-        userId: json['lawyer']?.toString() ?? json['lawyer_id']?.toString() ?? '',
+        userId:
+            json['lawyer']?.toString() ?? json['lawyer_id']?.toString() ?? '',
         name: json['lawyer_name'],
         specialization: json['subject'] ?? json['category'] ?? 'General Law',
         experienceYears: 0,
@@ -369,8 +403,10 @@ class Consultation {
       );
     }
 
-    final rawLawyerId = json['lawyer_id'] ?? (json['lawyer'] is Map ? json['lawyer']['id'] : json['lawyer']);
-    final rawClientId = json['client_id'] ?? (json['client'] is Map ? json['client']['id'] : json['client']);
+    final rawLawyerId = json['lawyer_id'] ??
+        (json['lawyer'] is Map ? json['lawyer']['id'] : json['lawyer']);
+    final rawClientId = json['client_id'] ??
+        (json['client'] is Map ? json['client']['id'] : json['client']);
 
     final rawStatus = json['status']?.toString() ?? 'pending';
 
@@ -383,11 +419,18 @@ class Consultation {
       method: json['method'] ?? 'online',
       status: rawStatus == 'requested' ? 'pending' : rawStatus,
       notes: json['notes'] ?? json['description'] ?? json['lawyer_notes'],
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString())
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'].toString())
+          : null,
       lawyer: lawyerObj,
       meetingLink: json['meeting_link'],
       address: json['address'],
+      hasReview: json['has_review'] == true,
+      clientName: json['client_name']?.toString(),
+      lawyerName: json['lawyer_name']?.toString(),
     );
   }
 
@@ -406,6 +449,9 @@ class Consultation {
       'lawyer': lawyer?.toJson(),
       'meeting_link': meetingLink,
       'address': address,
+      'has_review': hasReview,
+      'client_name': clientName,
+      'lawyer_name': lawyerName,
     };
   }
 
@@ -438,6 +484,32 @@ class Consultation {
         return status.capitalize();
     }
   }
+}
+
+class ChatMessage {
+  final String id;
+  final String senderId;
+  final String senderName;
+  final String body;
+  final DateTime createdAt;
+
+  const ChatMessage({
+    required this.id,
+    required this.senderId,
+    required this.senderName,
+    required this.body,
+    required this.createdAt,
+  });
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+        id: json['id']?.toString() ?? '',
+        senderId: json['sender']?.toString() ?? '',
+        senderName: json['sender_name']?.toString() ?? 'Participant',
+        body: json['body']?.toString() ?? '',
+        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')
+                ?.toLocal() ??
+            DateTime.now(),
+      );
 }
 
 extension StringExtension on String {

@@ -2,6 +2,7 @@
 from pathlib import Path
 from datetime import timedelta
 from django.core.exceptions import ImproperlyConfigured
+import dj_database_url
 
 from decouple import Csv, config
 
@@ -11,7 +12,12 @@ DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
 if not SECRET_KEY or SECRET_KEY.startswith("replace-with-"):
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY to a private random value.")
 ALLOWED_HOSTS = config("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
-if not DEBUG and ALLOWED_HOSTS == ["localhost", "127.0.0.1","10.10.9.86"]:
+RENDER_EXTERNAL_HOSTNAME = config("RENDER_EXTERNAL_HOSTNAME", default="")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS = list(dict.fromkeys([*ALLOWED_HOSTS, RENDER_EXTERNAL_HOSTNAME]))
+if not DEBUG and not RENDER_EXTERNAL_HOSTNAME and not any(
+    host not in {"localhost", "127.0.0.1"} for host in ALLOWED_HOSTS
+):
     raise ImproperlyConfigured("Set DJANGO_ALLOWED_HOSTS for the production host.")
 
 INSTALLED_APPS = [
@@ -50,20 +56,18 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = config("DATABASE_URL", default="")
-if DATABASE_URL.startswith(("postgres://", "postgresql://")):
-    from urllib.parse import urlparse
-
-    parsed = urlparse(DATABASE_URL)
-    DATABASES = {"default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": parsed.path.lstrip("/"), "USER": parsed.username or "",
-        "PASSWORD": parsed.password or "", "HOST": parsed.hostname or "localhost",
-        "PORT": parsed.port or 5432, "CONN_MAX_AGE": 60,
-    }}
-else:
+if DATABASE_URL:
+    DATABASES = {"default": dj_database_url.parse(
+        DATABASE_URL,
+        conn_max_age=600,
+        conn_health_checks=True,
+    )}
+elif DEBUG:
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3",
     }}
+else:
+    raise ImproperlyConfigured("DATABASE_URL must point to PostgreSQL in production.")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -75,12 +79,22 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Kathmandu"
 USE_I18N = True
 USE_TZ = True
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
-MEDIA_URL = "media/"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
+MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# OpenRouter credentials stay on the server and are never bundled with Flutter.
+AI_API_URL = config("AI_API_URL", default="https://openrouter.ai/api/v1/chat/completions")
+AI_API_KEY = config("AI_API_KEY", default="")
+AI_MODEL = config("AI_MODEL", default="openrouter/free")
 
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -102,7 +116,9 @@ SPECTACULAR_SETTINGS = {
 # Keep browser origins explicit. Native Flutter clients do not use browser CORS.
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="", cast=Csv())
 CORS_ALLOW_ALL_ORIGINS = DEBUG
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 SECURE_SSL_REDIRECT = config("DJANGO_SECURE_SSL_REDIRECT", default=not DEBUG, cast=bool)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_HSTS_SECONDS = 31_536_000 if not DEBUG else 0

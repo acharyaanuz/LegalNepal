@@ -6,9 +6,19 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
+    verified = serializers.SerializerMethodField()
+
+    def get_verified(self, obj):
+        if obj.role != User.Role.LAWYER:
+            return False
+        try:
+            return obj.lawyer_profile.is_verified
+        except AttributeError:
+            return False
+
     class Meta:
         model = User
-        fields = ("id", "username", "email", "first_name", "last_name", "phone", "role")
+        fields = ("id", "username", "email", "first_name", "last_name", "phone", "role", "verified")
         read_only_fields = ("id", "role")
 
 

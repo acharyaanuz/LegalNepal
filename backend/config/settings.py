@@ -2,7 +2,6 @@
 from pathlib import Path
 from datetime import timedelta
 from django.core.exceptions import ImproperlyConfigured
-import dj_database_url
 
 from decouple import Csv, config
 
@@ -57,11 +56,38 @@ ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = config("DATABASE_URL", default="")
 if DATABASE_URL:
-    DATABASES = {"default": dj_database_url.parse(
-        DATABASE_URL,
-        conn_max_age=600,
-        conn_health_checks=True,
-    )}
+    try:
+        import dj_database_url
+    except ModuleNotFoundError as exc:
+        if not DEBUG:
+            raise ImproperlyConfigured(
+                "Install backend requirements before using PostgreSQL in production."
+            ) from exc
+
+        # Keep existing local PostgreSQL setups usable until the development
+        # environment installs the new dependency from requirements.txt.
+        from urllib.parse import unquote, urlparse
+
+        parsed = urlparse(DATABASE_URL)
+        if parsed.scheme not in {"postgres", "postgresql"}:
+            raise ImproperlyConfigured(
+                "DATABASE_URL must use PostgreSQL when configured."
+            ) from exc
+        DATABASES = {"default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": parsed.path.lstrip("/"),
+            "USER": unquote(parsed.username or ""),
+            "PASSWORD": unquote(parsed.password or ""),
+            "HOST": parsed.hostname or "localhost",
+            "PORT": parsed.port or 5432,
+            "CONN_MAX_AGE": 600,
+        }}
+    else:
+        DATABASES = {"default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+        )}
 elif DEBUG:
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3",

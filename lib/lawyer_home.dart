@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
@@ -36,7 +37,10 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
-    final lawyerName = user?.fullName ?? 'Lawyer';
+    final rawLawyerName = user?.fullName.trim() ?? '';
+    final lawyerName = rawLawyerName.isEmpty
+        ? 'Lawyer'
+        : '${rawLawyerName[0].toUpperCase()}${rawLawyerName.substring(1)}';
 
     return Scaffold(
       appBar: AppBar(
@@ -79,42 +83,63 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
             children: [
               // Stats bar
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
                 decoration: const BoxDecoration(
                   gradient: AppGradients.heroGradient,
                   borderRadius:
                       BorderRadius.vertical(bottom: Radius.circular(20)),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _StatCard(
-                        title: 'Pending',
-                        count: pendingCount,
-                        color: AppColors.pending,
-                        icon: Icons.pending_actions),
-                    const SizedBox(width: 12),
-                    _StatCard(
-                        title: 'Active',
-                        count: activeCount,
-                        color: AppColors.secondary,
-                        icon: Icons.chat),
-                    const SizedBox(width: 12),
-                    _StatCard(
-                        title: 'Completed',
-                        count: completedCount,
-                        color: AppColors.success,
-                        icon: Icons.check_circle_outline),
+                    const Text(
+                      'Practice overview',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        _StatCard(
+                            title: 'Pending',
+                            count: pendingCount,
+                            color: AppColors.pending,
+                            icon: Icons.pending_actions),
+                        const SizedBox(width: 10),
+                        _StatCard(
+                            title: 'Active',
+                            count: activeCount,
+                            color: AppColors.secondary,
+                            icon: Icons.chat_bubble_outline),
+                        const SizedBox(width: 10),
+                        _StatCard(
+                            title: 'Completed',
+                            count: completedCount,
+                            color: AppColors.success,
+                            icon: Icons.check_circle_outline),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
 
               // Tabs
               TabBar(
                 controller: _tabController,
                 indicatorColor: AppColors.primary,
+                indicatorSize: TabBarIndicatorSize.label,
+                indicatorWeight: 3,
                 labelColor: AppColors.primary,
                 unselectedLabelColor: AppColors.textLight,
+                labelStyle:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                unselectedLabelStyle:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                dividerColor: AppColors.borderLight,
                 tabs: const [
                   Tab(text: 'All'),
                   Tab(text: 'Pending'),
@@ -163,26 +188,35 @@ class _StatCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
-          color: AppColors.backgroundWhite.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.backgroundWhite.withValues(alpha: 0.13),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-              color: AppColors.backgroundWhite.withValues(alpha: 0.2)),
+              color: AppColors.backgroundWhite.withValues(alpha: 0.22)),
         ),
         child: Column(
           children: [
-            Icon(icon, color: AppColors.textWhite, size: 20),
-            const SizedBox(height: 4),
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: AppColors.textWhite, size: 17),
+            ),
+            const SizedBox(height: 6),
             Text(
               '$count',
               style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 21,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textWhite),
             ),
             Text(
               title,
               style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textWhite.withValues(alpha: 0.8)),
             ),
           ],
@@ -320,14 +354,32 @@ class _LawyerConsultationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final statusColor = consultation.getStatusColor();
     final requestedDate = consultation.preferredDate.toLocal();
+    final category = formatConsultationCategory(consultation.category);
+    final note = consultation.notes?.trim();
+    final displayNote = note != null &&
+            note.isNotEmpty &&
+            note.toLowerCase() != consultation.category.trim().toLowerCase()
+        ? note
+        : null;
+    final clientName = consultation.clientName?.trim();
+    final clientInitial = clientName?.isNotEmpty == true
+        ? clientName![0].toUpperCase()
+        : 'C';
+    final isOnline = consultation.method.toLowerCase() == 'online';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      color: AppColors.backgroundWhite,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.borderLight),
+      ),
       child: InkWell(
         onTap: () => _showDetails(context),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -335,64 +387,108 @@ class _LawyerConsultationCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      consultation.category,
+                      category,
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                          ?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 11, vertical: 6),
                     decoration: AppDecorations.statusBadge(statusColor),
                     child: Text(
                       consultation.getStatusLabel(),
                       style: TextStyle(
                           color: statusColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.person_outline,
-                      size: 16, color: AppColors.textMedium),
-                  const SizedBox(width: 6),
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.09),
+                    child: Text(
+                      clientInitial,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Text(
-                      consultation.clientName?.trim().isNotEmpty == true
-                          ? consultation.clientName!.trim()
+                      clientName?.isNotEmpty == true
+                          ? clientName!
                           : 'Client request',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                     ),
-                  ),
-                  const Spacer(),
-                  const Icon(Icons.calendar_today,
-                      size: 14, color: AppColors.textLight),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${requestedDate.day}/${requestedDate.month}/${requestedDate.year}',
-                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
-              if (consultation.notes != null &&
-                  consultation.notes!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Notes: ${consultation.notes}',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(color: AppColors.textMedium),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  _LawyerConsultationMeta(
+                    icon: Icons.calendar_today_outlined,
+                    label: DateFormat('d MMM yyyy').format(requestedDate),
+                  ),
+                  _LawyerConsultationMeta(
+                    icon: isOnline
+                        ? Icons.videocam_outlined
+                        : Icons.location_on_outlined,
+                    label: isOnline ? 'Online consultation' : 'In person',
+                  ),
+                ],
+              ),
+              if (displayNote != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.backgroundLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'CLIENT NOTE',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: AppColors.textMedium,
+                              letterSpacing: 0.7,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        displayNote,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.textDark,
+                            ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
               ],
               if (consultation.status == 'pending' ||
@@ -430,6 +526,31 @@ class _LawyerConsultationCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LawyerConsultationMeta extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _LawyerConsultationMeta({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: AppColors.textMedium),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.textMedium,
+                fontSize: 11,
+              ),
+        ),
+      ],
     );
   }
 }

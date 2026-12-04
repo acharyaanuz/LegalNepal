@@ -70,11 +70,13 @@ Android may need development-only cleartext HTTP configuration; production
 must use HTTPS.
 
 The Flutter app stores its JWT locally and uses it for authenticated API calls.
-Its default API root is `http://10.0.2.2:8001/api` for the Android emulator.
-Use `http://127.0.0.1:8001/api` on Windows/web or an iOS simulator, and override
+Its default API root is the Render service at
+`https://legalnepal-backend.onrender.com/api`. For local development, override
 the API root at build time with
 `--dart-define=API_BASE_URL=http://192.168.1.20:8001/api` for a physical phone;
-replace the address with the backend computer's private IP.
+replace the address with the backend computer's private IP. Use
+`http://10.0.2.2:8001/api` for the Android emulator, or
+`http://127.0.0.1:8001/api` on Windows/web or an iOS simulator.
 
 Use `DEBUG=True` only for local development. For deployment set a private,
 random `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, and the exact production
@@ -84,8 +86,8 @@ articles are intentionally not seeded; an administrator should review their
 accuracy and sources before publishing them.
 
 Start Django with `python manage.py runserver 0.0.0.0:8001`, then launch Flutter
-from the workspace root. For an Android emulator, the default API root is
-`http://10.0.2.2:8001/api`. The Android
+from the workspace root with the local API root supplied using
+`--dart-define=API_BASE_URL=http://10.0.2.2:8001/api` for an Android emulator. The Android
 development manifest allows cleartext HTTP for local testing; use HTTPS for a
 production backend.
 

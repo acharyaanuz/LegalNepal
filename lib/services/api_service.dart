@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 class ApiService {
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8001/api',
+    defaultValue: 'https://legalnepal-backend.onrender.com/api',
   );
   static String get baseUrl {
     if (kReleaseMode && !_configuredBaseUrl.startsWith('https://')) {

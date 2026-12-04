@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../theme.dart';
@@ -312,12 +313,23 @@ class ConsultationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = consultation.getStatusColor();
+    final category = formatConsultationCategory(consultation.category);
+    final lawyerName = consultation.lawyer?.name ?? consultation.lawyerName;
+    final dateLabel = DateFormat('EEE, d MMM yyyy')
+        .format(consultation.preferredDate);
+    final isOnline = consultation.method.toLowerCase() == 'online';
     return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.borderLight),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -325,44 +337,87 @@ class ConsultationCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      consultation.category,
+                      category,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
                           ),
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+                      horizontal: 11,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     child: Text(
                       consultation.getStatusLabel(),
                       style: TextStyle(
                         color: statusColor,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                '${consultation.method} • ${consultation.preferredDate.day}/${consultation.preferredDate.month}/${consultation.preferredDate.year}',
-                style: Theme.of(context).textTheme.bodySmall,
+              if (lawyerName != null && lawyerName.trim().isNotEmpty) ...[
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    const Icon(Icons.person_outline,
+                        size: 16, color: AppColors.textMedium),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'With ${lawyerName.trim()}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.textMedium,
+                              fontWeight: FontWeight.w500,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  _ConsultationMeta(
+                    icon: Icons.calendar_today_outlined,
+                    label: dateLabel,
+                  ),
+                  _ConsultationMeta(
+                    icon: isOnline
+                        ? Icons.videocam_outlined
+                        : Icons.location_on_outlined,
+                    label: isOnline ? 'Online' : 'In person',
+                  ),
+                ],
               ),
               if (onAction != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
+                const Divider(height: 1),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: TextButton(
+                  child: TextButton.icon(
                     onPressed: onAction,
-                    child: const Text('Cancel'),
+                    icon: const Icon(Icons.close, size: 16),
+                    label: const Text('Cancel request'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textMedium,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 8),
+                      textStyle: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
               ],
@@ -370,6 +425,57 @@ class ConsultationCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+String formatConsultationCategory(String value) {
+  final normalized = value.trim().toLowerCase();
+  if (normalized.isEmpty) return 'General Legal Help';
+  const labels = {
+    'family': 'Family Law',
+    'criminal': 'Criminal Law',
+    'property': 'Property & Land Law',
+    'business': 'Business & Corporate',
+    'employment': 'Employment Law',
+    'civil': 'Civil Law',
+    'immigration': 'Immigration Law',
+    'consumer': 'Consumer Rights',
+    'general': 'General Legal Help',
+  };
+  if (labels.containsKey(normalized)) return labels[normalized]!;
+  return value
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .map(
+        (word) =>
+            '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
+      )
+      .join(' ');
+}
+
+class _ConsultationMeta extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _ConsultationMeta({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: AppColors.textMedium),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.textMedium,
+                fontSize: 11,
+              ),
+        ),
+      ],
     );
   }
 }

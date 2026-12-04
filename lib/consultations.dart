@@ -416,8 +416,9 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
     if (!mounted) return;
 
     if (success) {
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
             content: Text('Consultation request submitted!'),
             backgroundColor: AppColors.success),

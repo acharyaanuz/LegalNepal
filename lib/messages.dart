@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
@@ -11,6 +10,7 @@ import 'services/auth_provider.dart';
 import 'services/consultation_provider.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
+import 'widgets/consultation_builder.dart';
 
 class MessagesInboxScreen extends StatefulWidget {
   const MessagesInboxScreen({super.key});
@@ -27,12 +27,12 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
     super.initState();
     _unreadManager.init();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ConsultationProvider>().loadConsultations();
+      if (mounted) ConsultationProvider.instance.loadConsultations();
     });
   }
 
   int get _totalUnreadCount {
-    final provider = context.read<ConsultationProvider>();
+    final provider = ConsultationProvider.instance;
     int count = 0;
     for (final consultation in provider.consultations) {
       if (!['cancelled', 'rejected'].contains(consultation.status)) {
@@ -44,7 +44,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isLawyer = context.watch<AuthProvider>().isLawyer;
+    final isLawyer = AuthProvider.instance.isLawyer;
     final totalUnread = _totalUnreadCount;
 
     return Scaffold(
@@ -75,10 +75,11 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.textWhite,
       ),
-      body: Consumer<ConsultationProvider>(
-        builder: (context, provider, _) {
+      body: ConsultationBuilder(
+        builder: (context, provider) {
           if (provider.isLoading && provider.consultations.isEmpty) {
-            return const AppLoadingIndicator(message: 'Loading conversations...');
+            return const AppLoadingIndicator(
+                message: 'Loading conversations...');
           }
 
           final conversations = provider.consultations
@@ -123,7 +124,8 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
                     : (consultation.lawyer?.name ??
                         consultation.lawyerName ??
                         'Lawyer');
-                final unreadCount = _unreadManager.getUnreadCount(consultation.id);
+                final unreadCount =
+                    _unreadManager.getUnreadCount(consultation.id);
                 final isUnread = unreadCount > 0;
                 final lastMessage = _getLastMessagePreview(consultation);
                 final lastMessageTime = _getLastMessageTime(consultation);
@@ -199,11 +201,15 @@ class _ConversationTile extends StatelessWidget {
 
     return Card(
       elevation: 0,
-      color: isUnread ? AppColors.primary.withValues(alpha: 0.04) : AppColors.backgroundWhite,
+      color: isUnread
+          ? AppColors.primary.withValues(alpha: 0.04)
+          : AppColors.backgroundWhite,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isUnread ? AppColors.primary.withValues(alpha: 0.3) : AppColors.borderLight,
+          color: isUnread
+              ? AppColors.primary.withValues(alpha: 0.3)
+              : AppColors.borderLight,
           width: isUnread ? 1.5 : 1,
         ),
       ),
@@ -218,9 +224,10 @@ class _ConversationTile extends StatelessWidget {
               CircleAvatar(
                 radius: 26,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                backgroundImage: consultation.lawyer?.avatarUrl.isNotEmpty == true
-                    ? NetworkImage(consultation.lawyer!.avatarUrl)
-                    : null,
+                backgroundImage:
+                    consultation.lawyer?.avatarUrl.isNotEmpty == true
+                        ? NetworkImage(consultation.lawyer!.avatarUrl)
+                        : null,
                 child: consultation.lawyer?.avatarUrl.isEmpty ?? true
                     ? Icon(
                         isLawyer ? Icons.person_outline : Icons.gavel,
@@ -242,18 +249,32 @@ class _ConversationTile extends StatelessWidget {
                             otherName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: isUnread ? FontWeight.bold : FontWeight.w600,
-                                  color: isUnread ? AppColors.textDark : AppColors.textDark,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontWeight: isUnread
+                                      ? FontWeight.bold
+                                      : FontWeight.w600,
+                                  color: isUnread
+                                      ? AppColors.textDark
+                                      : AppColors.textDark,
                                 ),
                           ),
                         ),
                         if (lastMessageTime != null)
                           Text(
                             _formatTime(lastMessageTime!),
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: isUnread ? AppColors.primary : AppColors.textLight,
-                                  fontWeight: isUnread ? FontWeight.w600 : FontWeight.normal,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: isUnread
+                                      ? AppColors.primary
+                                      : AppColors.textLight,
+                                  fontWeight: isUnread
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
                                 ),
                           ),
                       ],
@@ -263,19 +284,28 @@ class _ConversationTile extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            lastMessagePreview ?? 'Consultation · ${consultation.category}',
+                            lastMessagePreview ??
+                                'Consultation · ${consultation.category}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: isUnread ? AppColors.textDark : AppColors.textMedium,
-                                  fontWeight: isUnread ? FontWeight.w500 : FontWeight.normal,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: isUnread
+                                      ? AppColors.textDark
+                                      : AppColors.textMedium,
+                                  fontWeight: isUnread
+                                      ? FontWeight.w500
+                                      : FontWeight.normal,
                                 ),
                           ),
                         ),
                         if (isUnread && unreadCount > 0)
                           Container(
                             margin: const EdgeInsets.only(left: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
                               color: AppColors.primary,
                               borderRadius: BorderRadius.circular(10),
@@ -296,7 +326,8 @@ class _ConversationTile extends StatelessWidget {
               ),
               // Status badge
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
@@ -320,7 +351,8 @@ class _ConversationTile extends StatelessWidget {
   String _formatTime(DateTime date) {
     final now = DateTime.now();
     final difference = now.difference(date).inDays;
-    final time = '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    final time =
+        '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     if (difference == 0) return time;
     if (difference < 7) return '${_dayName(date.weekday)} $time';
     return '${date.day}/${date.month} $time';
@@ -359,9 +391,6 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _loadingMessages = false;
   String? _loadError;
   String? _sendError;
-  bool _isTyping = false;
-  Timer? _typingTimer;
-  String? _participantStatus; // 'online', 'offline', 'typing'
 
   String get _messagesPath =>
       'consultations/${widget.consultation.id}/messages/';
@@ -370,7 +399,8 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _loadMessages(initial: true);
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _loadMessages());
+    _pollTimer =
+        Timer.periodic(const Duration(seconds: 5), (_) => _loadMessages());
     _markMessagesAsRead();
   }
 
@@ -381,7 +411,6 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     _pollTimer?.cancel();
-    _typingTimer?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -428,16 +457,6 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _onMessageChanged(String text) {
     if (_sendError != null) setState(() => _sendError = null);
-    // Simulate typing indicator
-    _setTyping(true);
-    _typingTimer?.cancel();
-    _typingTimer = Timer(const Duration(seconds: 2), () => _setTyping(false));
-  }
-
-  void _setTyping(bool typing) {
-    if (_isTyping != typing) {
-      setState(() => _isTyping = typing);
-    }
   }
 
   Future<void> _sendMessage() async {
@@ -446,9 +465,7 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {
       _sending = true;
       _sendError = null;
-      _isTyping = false;
     });
-    _typingTimer?.cancel();
     try {
       final data = await _api.postJson(_messagesPath, {'body': body});
       final message = ChatMessage.fromJson(data);
@@ -486,8 +503,11 @@ class _ChatScreenState extends State<ChatScreen> {
 
   String _timeLabel(DateTime date) {
     final now = DateTime.now();
-    final time = '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+    final time =
+        '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
       return time;
     }
     return '${date.day}/${date.month} $time';
@@ -495,11 +515,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
   String _dateLabel(DateTime date) {
     final now = DateTime.now();
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
       return 'Today';
     }
     final yesterday = now.subtract(const Duration(days: 1));
-    if (date.year == yesterday.year && date.month == yesterday.month && date.day == yesterday.day) {
+    if (date.year == yesterday.year &&
+        date.month == yesterday.month &&
+        date.day == yesterday.day) {
       return 'Yesterday';
     }
     return '${date.day}/${date.month}/${date.year}';
@@ -507,8 +531,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userId = context.watch<AuthProvider>().user?.id ?? '';
-    final isOnline = _participantStatus == 'online';
+    final userId = AuthProvider.instance.user?.id ?? '';
 
     return Scaffold(
       appBar: AppBar(
@@ -525,17 +548,6 @@ class _ChatScreenState extends State<ChatScreen> {
                   'Consultation · ${widget.consultation.category}',
                   style: const TextStyle(fontSize: 12, color: Colors.white70),
                 ),
-                if (isOnline) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF10B981),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ],
               ],
             ),
           ],
@@ -550,41 +562,7 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           Expanded(child: _buildMessageList(userId)),
-          if (_isTyping) _buildTypingIndicator(),
           _buildComposer(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTypingIndicator() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: Theme.of(context).colorScheme.surface,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 32,
-            height: 32,
-            child: Center(
-              child: Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${widget.participantName} is typing...',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textMedium,
-                  fontStyle: FontStyle.italic,
-                ),
-          ),
         ],
       ),
     );
@@ -608,17 +586,17 @@ class _ChatScreenState extends State<ChatScreen> {
       );
     }
     if (_messages.isEmpty) {
-      return Center(
+      return const Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.forum_outlined, size: 44, color: AppColors.textLight),
-              const SizedBox(height: 12),
-              const Text('Start the conversation',
+              Icon(Icons.forum_outlined, size: 44, color: AppColors.textLight),
+              SizedBox(height: 12),
+              Text('Start the conversation',
                   style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(
                   'Messages are shared only with the consultation participants.',
                   textAlign: TextAlign.center,
@@ -656,7 +634,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Center(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.backgroundLight,
                       borderRadius: BorderRadius.circular(12),
@@ -676,7 +655,9 @@ class _ChatScreenState extends State<ChatScreen> {
                 final index = entry.key;
                 final message = entry.value;
                 final isMine = message.senderId == userId;
-                final showSenderName = !isMine && (index == 0 || messages[index - 1].senderId != message.senderId);
+                final showSenderName = !isMine &&
+                    (index == 0 ||
+                        messages[index - 1].senderId != message.senderId);
                 return _MessageBubble(
                   message: message,
                   isMine: isMine,
@@ -708,7 +689,8 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(_sendError!,
-                    style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                    style:
+                        const TextStyle(color: AppColors.error, fontSize: 12)),
               ),
             ),
           Row(
@@ -736,7 +718,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide(color: AppColors.primary, width: 1),
+                      borderSide:
+                          const BorderSide(color: AppColors.primary, width: 1),
                     ),
                   ),
                 ),
@@ -791,7 +774,8 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: AppColors.error),
-              title: const Text('Clear Chat History', style: TextStyle(color: AppColors.error)),
+              title: const Text('Clear Chat History',
+                  style: TextStyle(color: AppColors.error)),
               onTap: () {
                 Navigator.pop(context);
                 _showClearChatDialog(context);
@@ -808,7 +792,8 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clear Chat History?'),
-        content: const Text('This will remove all messages from your device. The other participant will still see the conversation.'),
+        content: const Text(
+            'This will remove all messages from your device. The other participant will still see the conversation.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
@@ -851,21 +836,24 @@ class _MessageBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
-        mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment:
+            isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isMine) ...[
             CircleAvatar(
               radius: 14,
               backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-              child: Icon(Icons.gavel, size: 12, color: AppColors.primary),
+              child:
+                  const Icon(Icons.gavel, size: 12, color: AppColors.primary),
             ),
             const SizedBox(width: 6),
           ] else
             const SizedBox(width: 40), // Space for alignment
           Flexible(
             child: Column(
-              crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 if (!isMine && showSenderName)
                   Padding(
@@ -918,7 +906,7 @@ class _MessageBubble extends StatelessWidget {
                               )),
                           if (isMine) ...[
                             const SizedBox(width: 4),
-                            Icon(
+                            const Icon(
                               Icons.done_all,
                               size: 12,
                               color: Colors.white70,
@@ -937,7 +925,8 @@ class _MessageBubble extends StatelessWidget {
             CircleAvatar(
               radius: 14,
               backgroundColor: AppColors.primary.withValues(alpha: 0.2),
-              child: Icon(Icons.person, size: 12, color: AppColors.primary),
+              child:
+                  const Icon(Icons.person, size: 12, color: AppColors.primary),
             ),
           ] else
             const SizedBox(width: 40),
@@ -977,7 +966,8 @@ class UnreadMessageManager {
   }
 
   Future<void> markAsRead(String consultationId) async {
-    if (_unreadCounts[consultationId] != null && _unreadCounts[consultationId]! > 0) {
+    if (_unreadCounts[consultationId] != null &&
+        _unreadCounts[consultationId]! > 0) {
       _unreadCounts[consultationId] = 0;
       await _save();
     }
@@ -993,7 +983,8 @@ class UnreadMessageManager {
   }
 
   // Call this when new messages arrive from polling
-  Future<void> handleNewMessages(String consultationId, int newMessageCount) async {
+  Future<void> handleNewMessages(
+      String consultationId, int newMessageCount) async {
     if (newMessageCount > 0) {
       await incrementUnread(consultationId);
     }

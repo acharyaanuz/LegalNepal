@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
+import 'widgets/consultation_builder.dart';
 import 'models.dart';
 import 'services/auth_provider.dart';
 import 'services/consultation_provider.dart';
@@ -24,8 +24,9 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ConsultationProvider>().loadConsultations();
-      context.read<ConsultationProvider>().loadLawyerDashboardStats();
+      if (!mounted) return;
+      ConsultationProvider.instance.loadConsultations();
+      ConsultationProvider.instance.loadLawyerDashboardStats();
     });
   }
 
@@ -37,7 +38,7 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
+    final user = AuthProvider.instance.user;
     final rawLawyerName = user?.fullName.trim() ?? '';
     final lawyerName = rawLawyerName.isEmpty
         ? 'Lawyer'
@@ -48,8 +49,8 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
         title: Text('Welcome, $lawyerName'),
         backgroundColor: AppColors.primary,
         actions: [
-          Consumer<ConsultationProvider>(
-            builder: (context, provider, _) {
+          ConsultationBuilder(
+            builder: (context, provider) {
               final unreadManager = UnreadMessageManager();
               int totalUnread = 0;
               for (final consultation in provider.consultations) {
@@ -70,12 +71,14 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
                       right: 6,
                       top: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: AppColors.error,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        constraints:
+                            const BoxConstraints(minWidth: 16, minHeight: 16),
                         child: Text(
                           totalUnread > 99 ? '99+' : totalUnread.toString(),
                           style: const TextStyle(
@@ -98,7 +101,7 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              final auth = context.read<AuthProvider>();
+              final auth = AuthProvider.instance;
               final nav = Navigator.of(context);
               await auth.logout();
               if (!mounted) return;
@@ -107,8 +110,8 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
           ),
         ],
       ),
-      body: Consumer<ConsultationProvider>(
-        builder: (context, provider, _) {
+      body: ConsultationBuilder(
+        builder: (context, provider) {
           final consultations = provider.consultations;
           final stats = provider.dashboardStats;
           final pendingCount = stats['pending'] ??
@@ -272,8 +275,8 @@ class _LawyerConsultationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ConsultationProvider>(
-      builder: (context, provider, _) {
+    return ConsultationBuilder(
+      builder: (context, provider) {
         if (provider.isLoading && provider.consultations.isEmpty) {
           return const AppLoadingIndicator(message: 'Loading requests...');
         }
@@ -319,7 +322,7 @@ class _LawyerConsultationCard extends StatelessWidget {
 
   Future<void> _update(BuildContext context, String status,
       {String? notes}) async {
-    final provider = context.read<ConsultationProvider>();
+    final provider = ConsultationProvider.instance;
     final ok = await provider.updateConsultationStatus(
       consultation.id,
       status: status,
@@ -337,36 +340,8 @@ class _LawyerConsultationCard extends StatelessWidget {
     }
   }
 
-  Future<void> _complete(BuildContext context) async {
-    final controller = TextEditingController();
-    final notes = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Complete consultation'),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          decoration:
-              const InputDecoration(labelText: 'Lawyer notes (optional)'),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel')),
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: const Text('Complete')),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (notes != null && context.mounted) {
-      await _update(context, 'completed', notes: notes);
-    }
-  }
-
-  void _showDetails(BuildContext context) {
-    showModalBottomSheet<void>(
+  Future<void> _showDetails(BuildContext context) async {
+    final status = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -374,19 +349,20 @@ class _LawyerConsultationCard extends StatelessWidget {
       builder: (sheetContext) => _LawyerConsultationDetailsSheet(
         consultation: consultation,
         onAccept: consultation.status == 'pending'
-            ? () {
-                Navigator.pop(sheetContext);
-                _update(context, 'accepted');
-              }
+            ? () => Navigator.pop(sheetContext, 'accepted')
             : null,
         onDecline: consultation.status == 'pending'
-            ? () {
-                Navigator.pop(sheetContext);
-                _update(context, 'rejected');
-              }
+            ? () => Navigator.pop(sheetContext, 'rejected')
             : null,
       ),
     );
+
+    if (status == null || !context.mounted) return;
+    // Let the sheet's route transition start before the provider rebuilds the
+    // consultation list underneath it.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!context.mounted) return;
+    await _update(context, status);
   }
 
   @override
@@ -401,9 +377,8 @@ class _LawyerConsultationCard extends StatelessWidget {
         ? note
         : null;
     final clientName = consultation.clientName?.trim();
-    final clientInitial = clientName?.isNotEmpty == true
-        ? clientName![0].toUpperCase()
-        : 'C';
+    final clientInitial =
+        clientName?.isNotEmpty == true ? clientName![0].toUpperCase() : 'C';
     final isOnline = consultation.method.toLowerCase() == 'online';
 
     return Card(
@@ -427,18 +402,15 @@ class _LawyerConsultationCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       category,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 11, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                     decoration: AppDecorations.statusBadge(statusColor),
                     child: Text(
                       consultation.getStatusLabel(),
@@ -537,15 +509,17 @@ class _LawyerConsultationCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     if (consultation.status == 'accepted')
-                      ElevatedButton.icon(
-                        onPressed:
-                            context.watch<ConsultationProvider>().isSubmitting
-                                ? null
-                                : () => _complete(context),
-                        icon: const Icon(Icons.check),
-                        label: const Text('Complete'),
-                        style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.success),
+                      ListenableBuilder(
+                        listenable: ConsultationProvider.instance,
+                        builder: (context, _) => ElevatedButton.icon(
+                          onPressed: ConsultationProvider.instance.isSubmitting
+                              ? null
+                              : () => _update(context, 'completed'),
+                          icon: const Icon(Icons.check),
+                          label: const Text('Complete'),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.success),
+                        ),
                       ),
                     if (consultation.status == 'pending')
                       OutlinedButton.icon(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'widgets/app_notifier_builder.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
 import 'services/auth_provider.dart';
@@ -36,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final auth = context.read<AuthProvider>();
+    final auth = AuthProvider.instance;
     final success = await auth.login(
       _emailController.text.trim(),
       _passwordController.text,
@@ -200,8 +200,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 24),
                             // Login button
-                            Consumer<AuthProvider>(
-                              builder: (context, auth, _) {
+                            AppNotifierBuilder<AuthProvider>(
+                              notifier: AuthProvider.instance,
+                              builder: (context, auth) {
                                 return AppPrimaryButton(
                                   label: 'Sign In',
                                   onPressed: _login,

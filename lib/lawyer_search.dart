@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'widgets/app_notifier_builder.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
 import 'models.dart';
@@ -20,14 +20,15 @@ class _LawyerSearchScreenState extends State<LawyerSearchScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<LawyerProvider>().loadLawyers();
-      context.read<LawyerProvider>().loadCategories();
+      if (!mounted) return;
+      LawyerProvider.instance.loadLawyers();
+      LawyerProvider.instance.loadCategories();
     });
     _searchController.addListener(_onSearchChanged);
   }
 
   void _onSearchChanged([String? value]) {
-    context.read<LawyerProvider>().setSearchQuery(_searchController.text);
+    LawyerProvider.instance.setSearchQuery(_searchController.text);
   }
 
   @override
@@ -51,8 +52,9 @@ class _LawyerSearchScreenState extends State<LawyerSearchScreen> {
           ),
         ],
       ),
-      body: Consumer<LawyerProvider>(
-        builder: (context, provider, _) {
+      body: AppNotifierBuilder<LawyerProvider>(
+        notifier: LawyerProvider.instance,
+        builder: (context, provider) {
           return Column(
             children: [
               // Search bar
@@ -445,8 +447,9 @@ class _LawyerDetailSheet extends StatelessWidget {
           // Actions
           Padding(
             padding: const EdgeInsets.all(20),
-            child: Consumer<LawyerProvider>(
-              builder: (context, provider, _) {
+            child: AppNotifierBuilder<LawyerProvider>(
+              notifier: LawyerProvider.instance,
+              builder: (context, provider) {
                 return Row(
                   children: [
                     Expanded(

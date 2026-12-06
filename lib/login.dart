@@ -278,14 +278,29 @@ class _RoleChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? AppColors.textWhite
-              : AppColors.textWhite.withValues(alpha: 0.15),
+              : AppColors.textWhite.withValues(alpha: 0.25),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected
                 ? AppColors.primary
-                : AppColors.textWhite.withValues(alpha: 0.3),
-            width: selected ? 2 : 1,
+                : AppColors.textWhite.withValues(alpha: 0.5),
+            width: selected ? 2 : 1.5,
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Column(
           children: [

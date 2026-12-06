@@ -6,6 +6,7 @@ import 'widgets/common_widgets.dart';
 import 'models.dart';
 import 'services/auth_provider.dart';
 import 'services/consultation_provider.dart';
+import 'messages.dart';
 
 class LawyerHomeScreen extends StatefulWidget {
   const LawyerHomeScreen({super.key});
@@ -47,10 +48,48 @@ class _LawyerHomeScreenState extends State<LawyerHomeScreen>
         title: Text('Welcome, $lawyerName'),
         backgroundColor: AppColors.primary,
         actions: [
-          IconButton(
-            tooltip: 'Messages',
-            icon: const Icon(Icons.forum_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/messages'),
+          Consumer<ConsultationProvider>(
+            builder: (context, provider, _) {
+              final unreadManager = UnreadMessageManager();
+              int totalUnread = 0;
+              for (final consultation in provider.consultations) {
+                if (!['cancelled', 'rejected'].contains(consultation.status)) {
+                  totalUnread += unreadManager.getUnreadCount(consultation.id);
+                }
+              }
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    tooltip: 'Messages',
+                    icon: const Icon(Icons.forum_outlined),
+                    onPressed: () => Navigator.pushNamed(context, '/messages'),
+                  ),
+                  if (totalUnread > 0)
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.error,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        child: Text(
+                          totalUnread > 99 ? '99+' : totalUnread.toString(),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textWhite,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.person_outline),

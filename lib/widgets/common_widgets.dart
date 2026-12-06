@@ -268,29 +268,80 @@ class CategoryCard extends StatelessWidget {
     required this.onTap,
   });
 
+  static IconData _getIconForCategory(String title) {
+    final normalized = title.toLowerCase().trim();
+    if (normalized.contains('family')) return Icons.home_outlined;
+    if (normalized.contains('criminal')) return Icons.gavel_outlined;
+    if (normalized.contains('property') || normalized.contains('land')) return Icons.real_estate_agent_outlined;
+    if (normalized.contains('business') || normalized.contains('corporate')) return Icons.business_outlined;
+    if (normalized.contains('employment') || normalized.contains('labour') || normalized.contains('labor')) return Icons.work_outline;
+    if (normalized.contains('civil')) return Icons.balance_outlined;
+    if (normalized.contains('immigration')) return Icons.flight_takeoff_outlined;
+    if (normalized.contains('consumer')) return Icons.shopping_bag_outlined;
+    return Icons.category_outlined;
+  }
+
+  static Color _getColorForCategory(String title) {
+    final normalized = title.toLowerCase().trim();
+    if (normalized.contains('family')) return const Color(0xFFEC4899); // pink
+    if (normalized.contains('criminal')) return const Color(0xFFEF4444); // red
+    if (normalized.contains('property') || normalized.contains('land')) return const Color(0xFF8B5CF6); // purple
+    if (normalized.contains('business') || normalized.contains('corporate')) return const Color(0xFF3B82F6); // blue
+    if (normalized.contains('employment') || normalized.contains('labour') || normalized.contains('labor')) return const Color(0xFF10B981); // green
+    if (normalized.contains('civil')) return const Color(0xFF6366F1); // indigo
+    if (normalized.contains('immigration')) return const Color(0xFFF59E0B); // amber
+    if (normalized.contains('consumer')) return const Color(0xFF06B6D4); // cyan
+    return AppColors.primary;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final icon = _getIconForCategory(category.title);
+    final color = _getColorForCategory(category.title);
+
     return Card(
       clipBehavior: Clip.antiAlias,
+      elevation: 2,
+      shadowColor: color.withValues(alpha: 0.2),
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.gavel, size: 32, color: AppColors.primary),
-              const SizedBox(height: 8),
-              Text(
-                category.title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-            ],
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                color.withValues(alpha: 0.1),
+                color.withValues(alpha: 0.05),
+              ],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 28, color: color),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  category.title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textDark,
+                      ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

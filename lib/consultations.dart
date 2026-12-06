@@ -7,6 +7,7 @@ import 'services/consultation_provider.dart';
 import 'services/lawyer_provider.dart';
 import 'services/auth_provider.dart';
 import 'services/api_service.dart';
+import 'messages.dart';
 
 class ConsultationsScreen extends StatefulWidget {
   const ConsultationsScreen({super.key});
@@ -72,10 +73,48 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
         showBackButton: true,
         backgroundColor: AppColors.primary,
         actions: [
-          IconButton(
-            tooltip: 'Messages',
-            icon: const Icon(Icons.forum_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/messages'),
+          Consumer<ConsultationProvider>(
+            builder: (context, provider, _) {
+              final unreadManager = UnreadMessageManager();
+              int totalUnread = 0;
+              for (final consultation in provider.consultations) {
+                if (!['cancelled', 'rejected'].contains(consultation.status)) {
+                  totalUnread += unreadManager.getUnreadCount(consultation.id);
+                }
+              }
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    tooltip: 'Messages',
+                    icon: const Icon(Icons.forum_outlined),
+                    onPressed: () => Navigator.pushNamed(context, '/messages'),
+                  ),
+                  if (totalUnread > 0)
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.error,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        child: Text(
+                          totalUnread > 99 ? '99+' : totalUnread.toString(),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textWhite,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -117,14 +156,6 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showNewConsultationSheet(context),
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textWhite,
-        icon: const Icon(Icons.add),
-        label: const Text('New Request'),
-        elevation: 4,
       ),
     );
   }

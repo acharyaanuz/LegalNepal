@@ -94,8 +94,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               label: 'Home',
             ),
             NavigationDestination(
-              icon: Icon(Icons.category_outlined),
-              selectedIcon: Icon(Icons.category),
+              icon: Icon(Icons.gavel_outlined),
+              selectedIcon: Icon(Icons.gavel),
               label: 'Explore',
             ),
             NavigationDestination(
@@ -325,27 +325,6 @@ class HomeDashboard extends StatelessWidget {
                       );
                     },
                   ),
-                  const SizedBox(height: 24),
-                  // Legal Guides
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Legal Guides',
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold)),
-                      TextButton(
-                        onPressed: () => showLegalGuides(context),
-                        child: const Text('View All',
-                            style: TextStyle(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _LegalGuidesSection(),
                 ],
               ),
             ),
@@ -429,11 +408,6 @@ class _QuickActionsRow extends StatelessWidget {
           color: AppColors.secondary,
           onTap: () => Navigator.pushNamed(context, '/consultations')),
       _QuickAction(
-          icon: Icons.menu_book,
-          label: 'Legal Guides',
-          color: AppColors.accent,
-          onTap: () => showLegalGuides(context)),
-      _QuickAction(
           icon: Icons.bookmark_outline,
           label: 'Saved',
           color: const Color(0xFF8B5CF6),
@@ -491,195 +465,7 @@ class _QuickAction {
       required this.onTap});
 }
 
-class _LegalGuidesSection extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<LegalContentProvider>(
-      builder: (context, provider, _) {
-        if (provider.isLoading && provider.guides.isEmpty) {
-          return const SizedBox(
-              height: 120, child: Center(child: CircularProgressIndicator()));
-        }
-        if (provider.guides.isEmpty) {
-          return Row(children: [
-            Expanded(
-                child: Text(
-                    provider.error ??
-                        'No legal guides have been published yet.',
-                    style: Theme.of(context).textTheme.bodyMedium)),
-            if (provider.error != null)
-              IconButton(
-                  onPressed: provider.loadGuides,
-                  icon: const Icon(Icons.refresh)),
-          ]);
-        }
-        final guides = provider.guides.take(6).toList();
-        return SizedBox(
-          height: 200,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: guides.length,
-            itemBuilder: (context, index) {
-              final guide = guides[index];
-              return Container(
-                width: 280,
-                margin:
-                    EdgeInsets.only(right: index == guides.length - 1 ? 0 : 12),
-                child: Card(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => showLegalGuide(context, guide),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.menu_book,
-                                color: AppColors.primary, size: 28),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            guide.title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: AppColors.secondary
-                                      .withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  guide.category,
-                                  style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.secondary),
-                                ),
-                              ),
-                              const Spacer(),
-                              Text(
-                                '${guide.readingTimeMins} min read',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(color: AppColors.textLight),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-}
 
-void showLegalGuides(BuildContext context) {
-  final guides = context.read<LegalContentProvider>().guides;
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheetContext) => SafeArea(
-      child: SizedBox(
-        height: MediaQuery.of(sheetContext).size.height * 0.8,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Legal Guides',
-                style: Theme.of(sheetContext).textTheme.headlineSmall),
-            const SizedBox(height: 12),
-            for (final guide in guides)
-              ListTile(
-                leading: const Icon(Icons.menu_book, color: AppColors.primary),
-                title: Text(guide.title),
-                subtitle: Text(guide.category),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  showLegalGuide(context, guide);
-                },
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-void showLegalGuide(BuildContext context, Guide guide) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheetContext) => SafeArea(
-      child: SizedBox(
-        height: MediaQuery.of(sheetContext).size.height * 0.85,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(guide.category,
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .labelLarge
-                    ?.copyWith(color: AppColors.secondary)),
-            const SizedBox(height: 8),
-            Text(guide.title,
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.bold)),
-            if (guide.summary.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(guide.summary,
-                  style: Theme.of(sheetContext).textTheme.titleMedium),
-            ],
-            const SizedBox(height: 20),
-            SelectableText(guide.content,
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(height: 1.6)),
-            if (guide.authorName?.isNotEmpty == true) ...[
-              const SizedBox(height: 20),
-              Text('Reviewed by ${guide.authorName}',
-                  style: Theme.of(sheetContext).textTheme.bodySmall),
-            ],
-            if (guide.sourceUrl?.isNotEmpty == true) ...[
-              const SizedBox(height: 12),
-              Text('Source',
-                  style: Theme.of(sheetContext).textTheme.titleSmall),
-              SelectableText(guide.sourceUrl!,
-                  style: Theme.of(sheetContext).textTheme.bodySmall),
-            ],
-          ]),
-        ),
-      ),
-    ),
-  );
-}
 
 class _FilterBottomSheet extends StatefulWidget {
   @override

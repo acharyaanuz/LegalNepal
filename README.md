@@ -196,4 +196,4 @@ Phase 1 - Core Polish
 - Backend API Docs: https://legalnepal-backend.onrender.com/api/docs/
 - Issues: GitHub Issues tab
 - Email: support@legalnepal.com 
-- legal nepal
+- LegalNepal App

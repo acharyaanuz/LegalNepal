@@ -195,4 +195,5 @@ Phase 1 - Core Polish
    📞 Support
 - Backend API Docs: https://legalnepal-backend.onrender.com/api/docs/
 - Issues: GitHub Issues tab
-- Email: support@legalnepal.com
+- Email: support@legalnepal.com 
+- legal nepal

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'theme.dart';
 import 'services/auth_provider.dart';
 
@@ -53,7 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _startAnimation() async {
     if (!mounted) return;
-    final sessionRestore = context.read<AuthProvider>().restoreSession();
+    final sessionRestore = AuthProvider.instance.restoreSession();
     _logoController.forward();
     await Future.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
@@ -67,7 +66,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _navigateNext() {
     if (!mounted) return;
-    final auth = context.read<AuthProvider>();
+    final auth = AuthProvider.instance;
     if (auth.isLoggedIn) {
       Navigator.pushReplacementNamed(
         context,

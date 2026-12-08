@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import 'services/api_service.dart';
 import 'services/auth_provider.dart';
@@ -34,7 +33,7 @@ class _LawyerProfileScreenState extends State<LawyerProfileScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (!context.read<AuthProvider>().isLawyer) {
+      if (!AuthProvider.instance.isLawyer) {
         Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
       } else {
         _load();
@@ -48,7 +47,8 @@ class _LawyerProfileScreenState extends State<LawyerProfileScreen> {
       _bar.text = data['bar_number']?.toString() ?? '';
       _bio.text = data['bio']?.toString() ?? '';
       final specs = data['specializations'];
-      _specializations.text = specs is List ? specs.join(', ') : (specs?.toString() ?? '');
+      _specializations.text =
+          specs is List ? specs.join(', ') : (specs?.toString() ?? '');
       _experience.text = data['years_experience']?.toString() ?? '0';
       _address.text = data['office_address']?.toString() ?? '';
       _city.text = data['city']?.toString() ?? '';
@@ -69,7 +69,11 @@ class _LawyerProfileScreenState extends State<LawyerProfileScreen> {
       final body = <String, dynamic>{
         'bar_number': _bar.text.trim(),
         'bio': _bio.text.trim(),
-        'specializations': _specializations.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList(),
+        'specializations': _specializations.text
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList(),
         'years_experience': int.parse(_experience.text),
         'office_address': _address.text.trim(),
         'city': _city.text.trim(),
@@ -81,9 +85,16 @@ class _LawyerProfileScreenState extends State<LawyerProfileScreen> {
       } else {
         await _api.patchJson('lawyers/me/', body);
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lawyer profile saved'), backgroundColor: AppColors.success));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Lawyer profile saved'),
+            backgroundColor: AppColors.success));
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e.toString()), backgroundColor: AppColors.error));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -91,15 +102,22 @@ class _LawyerProfileScreenState extends State<LawyerProfileScreen> {
 
   @override
   void dispose() {
-    _bar.dispose(); _bio.dispose(); _specializations.dispose(); _experience.dispose();
-    _address.dispose(); _city.dispose(); _fee.dispose();
+    _bar.dispose();
+    _bio.dispose();
+    _specializations.dispose();
+    _experience.dispose();
+    _address.dispose();
+    _city.dispose();
+    _fee.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!context.watch<AuthProvider>().isLawyer) {
-      return const Scaffold(body: Center(child: Text('This profile is available to lawyer accounts.')));
+    if (!AuthProvider.instance.isLawyer) {
+      return const Scaffold(
+          body: Center(
+              child: Text('This profile is available to lawyer accounts.')));
     }
     return Scaffold(
       appBar: const AppTopBar(title: 'Lawyer Profile', showBackButton: true),
@@ -110,23 +128,49 @@ class _LawyerProfileScreenState extends State<LawyerProfileScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  Text('Verification: $_verified  |  Rating: $_rating', style: Theme.of(context).textTheme.bodyMedium),
+                  Text('Verification: $_verified  |  Rating: $_rating',
+                      style: Theme.of(context).textTheme.bodyMedium),
                   const SizedBox(height: 16),
-                  AppTextField(controller: _bar, label: 'Bar number', validator: (v) => v == null || v.trim().isEmpty ? 'Bar number is required' : null),
+                  AppTextField(
+                      controller: _bar,
+                      label: 'Bar number',
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Bar number is required'
+                          : null),
                   const SizedBox(height: 12),
                   AppTextField(controller: _bio, label: 'Bio', maxLines: 4),
                   const SizedBox(height: 12),
-                  AppTextField(controller: _specializations, label: 'Specializations', hint: 'Comma separated'),
+                  AppTextField(
+                      controller: _specializations,
+                      label: 'Specializations',
+                      hint: 'Comma separated'),
                   const SizedBox(height: 12),
-                  AppTextField(controller: _experience, label: 'Years of experience', keyboardType: TextInputType.number, validator: (v) => int.tryParse(v ?? '') == null ? 'Enter a valid number' : null),
+                  AppTextField(
+                      controller: _experience,
+                      label: 'Years of experience',
+                      keyboardType: TextInputType.number,
+                      validator: (v) => int.tryParse(v ?? '') == null
+                          ? 'Enter a valid number'
+                          : null),
                   const SizedBox(height: 12),
                   AppTextField(controller: _address, label: 'Office address'),
                   const SizedBox(height: 12),
                   AppTextField(controller: _city, label: 'City'),
                   const SizedBox(height: 12),
-                  AppTextField(controller: _fee, label: 'Consultation fee', keyboardType: const TextInputType.numberWithOptions(decimal: true), validator: (v) => double.tryParse(v ?? '') == null ? 'Enter a valid fee' : null),
+                  AppTextField(
+                      controller: _fee,
+                      label: 'Consultation fee',
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      validator: (v) => double.tryParse(v ?? '') == null
+                          ? 'Enter a valid fee'
+                          : null),
                   const SizedBox(height: 20),
-                  AppPrimaryButton(label: 'Save profile', icon: Icons.save, isLoading: _saving, onPressed: _saving ? null : _save),
+                  AppPrimaryButton(
+                      label: 'Save profile',
+                      icon: Icons.save,
+                      isLoading: _saving,
+                      onPressed: _saving ? null : _save),
                 ],
               ),
             ),

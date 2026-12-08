@@ -1,9 +1,10 @@
-import 'package:flutter/foundation.dart';
-
 import '../models.dart';
 import 'api_service.dart';
+import 'app_change_notifier.dart';
 
-class ConsultationProvider extends ChangeNotifier {
+class ConsultationProvider extends AppChangeNotifier {
+  static final ConsultationProvider instance = ConsultationProvider();
+
   final ApiService _api;
 
   ConsultationProvider({ApiService? api}) : _api = api ?? ApiService();

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
+import 'widgets/consultation_builder.dart';
 import 'models.dart';
 import 'services/consultation_provider.dart';
 import 'services/lawyer_provider.dart';
@@ -27,8 +27,9 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ConsultationProvider>().loadConsultations();
-      context.read<LawyerProvider>().loadLawyers();
+      if (!mounted) return;
+      ConsultationProvider.instance.loadConsultations();
+      LawyerProvider.instance.loadLawyers();
       _checkRouteArguments();
     });
   }
@@ -48,7 +49,7 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
     if (!mounted) return;
 
     // If lawyers still not loaded, trigger load
-    final lawyerProvider = context.read<LawyerProvider>();
+    final lawyerProvider = LawyerProvider.instance;
     if (lawyerProvider.allLawyers.isEmpty && !lawyerProvider.isLoading) {
       await lawyerProvider.loadLawyers();
     }
@@ -73,8 +74,8 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
         showBackButton: true,
         backgroundColor: AppColors.primary,
         actions: [
-          Consumer<ConsultationProvider>(
-            builder: (context, provider, _) {
+          ConsultationBuilder(
+            builder: (context, provider) {
               final unreadManager = UnreadMessageManager();
               int totalUnread = 0;
               for (final consultation in provider.consultations) {
@@ -95,12 +96,14 @@ class _ConsultationsScreenState extends State<ConsultationsScreen>
                       right: 6,
                       top: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: AppColors.error,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        constraints:
+                            const BoxConstraints(minWidth: 16, minHeight: 16),
                         child: Text(
                           totalUnread > 99 ? '99+' : totalUnread.toString(),
                           style: const TextStyle(
@@ -179,8 +182,8 @@ class _ConsultationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ConsultationProvider>(
-      builder: (context, provider, _) {
+    return ConsultationBuilder(
+      builder: (context, provider) {
         if (provider.isLoading && provider.consultations.isEmpty) {
           return const AppLoadingIndicator(message: 'Loading consultations...');
         }
@@ -314,7 +317,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
     super.didChangeDependencies();
     // Check if pre-selected lawyer has active consultation after providers are available
     if (_lawyerPreSelected && _selectedLawyer != null) {
-      final consultationProvider = context.read<ConsultationProvider>();
+      final consultationProvider = ConsultationProvider.instance;
       // Check using userId since that's what the backend uses
       if (_selectedLawyer!.userId.isNotEmpty &&
           !_activeConsultationWarningShown &&
@@ -430,7 +433,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
       return;
     }
 
-    final provider = context.read<ConsultationProvider>();
+    final provider = ConsultationProvider.instance;
     final success = await provider.createConsultation(
       lawyerId: _selectedLawyer!
           .id, // LawyerProfile ID - for checking existing consultations
@@ -448,6 +451,10 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
 
     if (success) {
       final messenger = ScaffoldMessenger.of(context);
+      // createConsultation emits several provider notifications. Let the
+      // sheet's Consumers process the queued rebuild before removing the route.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       Navigator.pop(context);
       messenger.showSnackBar(
         const SnackBar(
@@ -465,8 +472,11 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<LawyerProvider, ConsultationProvider>(
-      builder: (context, lawyerProvider, consultationProvider, _) {
+    final lawyerProvider = LawyerProvider.instance;
+    final consultationProvider = ConsultationProvider.instance;
+    return ListenableBuilder(
+      listenable: consultationProvider,
+      builder: (context, _) {
         final unavailableLawyerUserIds =
             consultationProvider.lawyersWithActiveConsultationUserIds;
 
@@ -578,13 +588,13 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.lock_outline,
+                                const Icon(Icons.lock_outline,
                                     size: 18, color: AppColors.primary),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     'Lawyer pre-selected from profile: ${_selectedLawyer!.name}',
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                         color: AppColors.primary,
                                         fontWeight: FontWeight.w500),
                                   ),
@@ -597,7 +607,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
 
                         // Lawyer dropdown
                         DropdownButtonFormField<String>(
-                          key: ValueKey(selectedLawyerId),
+                          key: ValueKey('lawyer-${selectedLawyerId ?? ''}'),
                           initialValue: selectedLawyerId,
                           isExpanded: true,
                           decoration: InputDecoration(
@@ -649,12 +659,16 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                                 },
                           validator: (lawyerId) {
                             if (_lawyerPreSelected) return null;
-                            if (lawyerId == null)
+                            if (lawyerId == null) {
                               return 'Please select a lawyer';
+                            }
                             final value = dropdownLawyersById[lawyerId];
-                            if (value == null) return 'Please select a lawyer';
-                            if (value.userId.isEmpty)
+                            if (value == null) {
+                              return 'Please select a lawyer';
+                            }
+                            if (value.userId.isEmpty) {
                               return 'Selected lawyer profile is incomplete';
+                            }
                             if (unavailableLawyerUserIds
                                 .contains(value.userId)) {
                               return 'You already have an active consultation with this lawyer';
@@ -678,13 +692,13 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.info_outline,
+                                const Icon(Icons.info_outline,
                                     size: 18, color: AppColors.warning),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     '${unavailableLawyerUserIds.length} lawyer(s) hidden - you already have active consultations with them',
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                         color: AppColors.warning, fontSize: 12),
                                   ),
                                 ),
@@ -701,7 +715,7 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                                 ?.copyWith(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          key: ValueKey(_selectedCategory),
+                          key: ValueKey('category-${_selectedCategory ?? ''}'),
                           initialValue: _selectedCategory,
                           decoration: const InputDecoration(
                             labelText: 'Select category',
@@ -822,8 +836,8 @@ class _NewConsultationSheetState extends State<_NewConsultationSheet> {
                         ),
                         const SizedBox(height: 30),
                         // Submit
-                        Consumer<ConsultationProvider>(
-                          builder: (context, provider, _) {
+                        ConsultationBuilder(
+                          builder: (context, provider) {
                             return AppPrimaryButton(
                               label: 'Submit Request',
                               onPressed: _submit,
@@ -1092,7 +1106,7 @@ class _ConsultationDetailSheet extends StatelessWidget {
                       label: 'Cancel',
                       icon: Icons.cancel_outlined,
                       onPressed: () async {
-                        final provider = context.read<ConsultationProvider>();
+                        final provider = ConsultationProvider.instance;
                         final messenger = ScaffoldMessenger.of(context);
                         final shouldCancel = await showDialog<bool>(
                           context: context,
@@ -1134,7 +1148,7 @@ class _ConsultationDetailSheet extends StatelessWidget {
             ),
           if (consultation.status == 'completed' &&
               !consultation.hasReview &&
-              !context.read<AuthProvider>().isLawyer)
+              !AuthProvider.instance.isLawyer)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: AppPrimaryButton(
@@ -1217,7 +1231,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
         {'rating': _rating, 'comment': _commentController.text.trim()},
       );
       if (!mounted) return;
-      context.read<LawyerProvider>().loadLawyers();
+      LawyerProvider.instance.loadLawyers();
       Navigator.pop(context);
       messenger.showSnackBar(
           const SnackBar(content: Text('Thanks for rating your lawyer.')));

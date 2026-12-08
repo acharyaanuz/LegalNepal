@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'widgets/app_notifier_builder.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
 import 'services/lawyer_provider.dart';
@@ -16,7 +16,8 @@ class _LegalCategoriesScreenState extends State<LegalCategoriesScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<LawyerProvider>().loadCategories();
+      if (!mounted) return;
+      LawyerProvider.instance.loadCategories();
     });
   }
 
@@ -27,8 +28,9 @@ class _LegalCategoriesScreenState extends State<LegalCategoriesScreen> {
         title: 'Legal Categories',
         showBackButton: true,
       ),
-      body: Consumer<LawyerProvider>(
-        builder: (context, provider, _) {
+      body: AppNotifierBuilder<LawyerProvider>(
+        notifier: LawyerProvider.instance,
+        builder: (context, provider) {
           if (provider.isLoading && provider.categories.isEmpty) {
             return const AppLoadingIndicator(message: 'Loading categories...');
           }
@@ -53,12 +55,16 @@ class _LegalCategoriesScreenState extends State<LegalCategoriesScreen> {
               children: [
                 Text(
                   'Explore legal topics to find the right lawyer for your needs',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textMedium),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: AppColors.textMedium),
                 ),
                 const SizedBox(height: 20),
                 Expanded(
                   child: GridView.builder(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       childAspectRatio: 1.1,
                       crossAxisSpacing: 12,

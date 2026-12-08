@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'widgets/app_notifier_builder.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
 import 'models.dart';
@@ -16,14 +16,15 @@ class UserProfileScreen extends StatefulWidget {
 class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<AppSettings>();
+    final settings = AppSettings.instance;
     return Scaffold(
       appBar: const AppTopBar(
         title: 'Profile',
         showBackButton: true,
       ),
-      body: Consumer<AuthProvider>(
-        builder: (context, auth, _) {
+      body: AppNotifierBuilder<AuthProvider>(
+        notifier: AuthProvider.instance,
+        builder: (context, auth) {
           final user = auth.user;
 
           return SingleChildScrollView(
@@ -337,9 +338,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ElevatedButton(
             onPressed: () async {
               try {
-                await context
-                    .read<AuthProvider>()
-                    .updateName(nameController.text);
+                await AuthProvider.instance.updateName(nameController.text);
                 if (!context.mounted) return;
                 Navigator.pop(dialogContext);
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -440,7 +439,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   return;
                 }
                 try {
-                  await context.read<AuthProvider>().changePassword(
+                  await AuthProvider.instance.changePassword(
                       currentController.text, newController.text);
                   if (!context.mounted) return;
                   Navigator.pop(context);
@@ -519,8 +518,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ElevatedButton(
             onPressed: () async {
               try {
-                await context
-                    .read<AuthProvider>()
+                await AuthProvider.instance
                     .deleteAccount(passwordController.text);
                 if (!context.mounted) return;
                 Navigator.pop(dialogContext);

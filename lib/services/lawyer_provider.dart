@@ -1,9 +1,10 @@
-import 'package:flutter/foundation.dart' hide Category;
-
 import '../models.dart';
 import 'api_service.dart';
+import 'app_change_notifier.dart';
 
-class LawyerProvider extends ChangeNotifier {
+class LawyerProvider extends AppChangeNotifier {
+  static final LawyerProvider instance = LawyerProvider();
+
   final ApiService _api;
 
   LawyerProvider({ApiService? api}) : _api = api ?? ApiService();

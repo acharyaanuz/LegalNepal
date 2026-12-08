@@ -1,9 +1,10 @@
-import 'package:flutter/foundation.dart';
-
 import '../models.dart';
 import 'api_service.dart';
+import 'app_change_notifier.dart';
 
-class LegalContentProvider extends ChangeNotifier {
+class LegalContentProvider extends AppChangeNotifier {
+  static final LegalContentProvider instance = LegalContentProvider();
+
   final ApiService _api;
 
   LegalContentProvider({ApiService? api}) : _api = api ?? ApiService();

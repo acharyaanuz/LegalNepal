@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'widgets/app_notifier_builder.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
 import 'services/auth_provider.dart';
@@ -47,7 +47,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_role == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose whether you are registering as a client or lawyer')),
+        const SnackBar(
+            content: Text(
+                'Choose whether you are registering as a client or lawyer')),
       );
       return;
     }
@@ -62,7 +64,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    final auth = context.read<AuthProvider>();
+    final auth = AuthProvider.instance;
     final success = await auth.register(
       _nameController.text.trim(),
       _emailController.text.trim(),
@@ -80,7 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      final createdRole = context.read<AuthProvider>().user?.role;
+      final createdRole = AuthProvider.instance.user?.role;
       Navigator.pushReplacementNamed(
         context,
         createdRole == 'lawyer' ? '/lawyer-home' : '/home',
@@ -114,7 +116,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textWhite),
+                        icon: const Icon(Icons.arrow_back_ios_new,
+                            color: AppColors.textWhite),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ),
@@ -125,24 +128,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.textWhite.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 2),
+                        border: Border.all(
+                            color: AppColors.textWhite.withValues(alpha: 0.3),
+                            width: 2),
                       ),
-                      child: const Icon(Icons.balance, size: 56, color: AppColors.textWhite),
+                      child: const Icon(Icons.balance,
+                          size: 56, color: AppColors.textWhite),
                     ),
                     const SizedBox(height: 24),
                     Text(
                       'Create Account',
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: AppColors.textWhite,
-                        fontWeight: FontWeight.bold,
-                      ),
+                            color: AppColors.textWhite,
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Join LegalNepal and access legal support',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textWhite.withValues(alpha: 0.8),
-                      ),
+                            color: AppColors.textWhite.withValues(alpha: 0.8),
+                          ),
                     ),
                     const SizedBox(height: 32),
                     // Card form
@@ -157,9 +163,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             // Role selector
                             Text(
                               'Choose your account type',
-                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                color: AppColors.textMedium,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: AppColors.textMedium,
+                                  ),
                             ),
                             const SizedBox(height: 10),
                             Row(
@@ -212,7 +221,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Please enter email or phone';
                                 }
-                                if (value.contains('@') && !value.contains('.')) {
+                                if (value.contains('@') &&
+                                    !value.contains('.')) {
                                   return 'Please enter a valid email';
                                 }
                                 return null;
@@ -228,7 +238,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               obscureText: _obscurePassword,
                               suffixIcon: IconButton(
                                 icon: Icon(
-                                  _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
                                   color: AppColors.textLight,
                                 ),
                                 onPressed: _togglePasswordVisibility,
@@ -256,7 +268,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               obscureText: _obscureConfirmPassword,
                               suffixIcon: IconButton(
                                 icon: Icon(
-                                  _obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                  _obscureConfirmPassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
                                   color: AppColors.textLight,
                                 ),
                                 onPressed: _toggleConfirmPasswordVisibility,
@@ -275,25 +289,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               children: [
                                 Checkbox(
                                   value: _agreedToTerms,
-                                  onChanged: (value) => setState(() => _agreedToTerms = value ?? false),
+                                  onChanged: (value) => setState(
+                                      () => _agreedToTerms = value ?? false),
                                   activeColor: AppColors.primary,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(4)),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: RichText(
                                     text: TextSpan(
-                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMedium),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                              color: AppColors.textMedium),
                                       children: const [
                                         TextSpan(text: 'I agree to the '),
                                         TextSpan(
                                           text: 'Terms of Service',
-                                          style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
+                                          style: TextStyle(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w600),
                                         ),
                                         TextSpan(text: ' and '),
                                         TextSpan(
                                           text: 'Privacy Policy',
-                                          style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
+                                          style: TextStyle(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w600),
                                         ),
                                       ],
                                     ),
@@ -303,8 +327,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 24),
                             // Register button
-                            Consumer<AuthProvider>(
-                              builder: (context, auth, _) {
+                            AppNotifierBuilder<AuthProvider>(
+                              notifier: AuthProvider.instance,
+                              builder: (context, auth) {
                                 return AppPrimaryButton(
                                   label: 'Create Account',
                                   onPressed: _register,
@@ -324,10 +349,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       children: [
                         Text(
                           'Already have an account?',
-                          style: TextStyle(color: AppColors.textWhite.withValues(alpha: 0.8)),
+                          style: TextStyle(
+                              color:
+                                  AppColors.textWhite.withValues(alpha: 0.8)),
                         ),
                         TextButton(
-                          onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
+                          onPressed: () =>
+                              Navigator.pushReplacementNamed(context, '/login'),
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.textWhite,
                             padding: EdgeInsets.zero,
@@ -376,16 +404,22 @@ class _RoleChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: selected ? AppColors.textWhite : AppColors.textWhite.withValues(alpha: 0.15),
+          color: selected
+              ? AppColors.textWhite
+              : AppColors.textWhite.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.textWhite.withValues(alpha: 0.3),
+            color: selected
+                ? AppColors.primary
+                : AppColors.textWhite.withValues(alpha: 0.3),
             width: selected ? 2 : 1,
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, size: 24, color: selected ? AppColors.primary : AppColors.textWhite),
+            Icon(icon,
+                size: 24,
+                color: selected ? AppColors.primary : AppColors.textWhite),
             const SizedBox(height: 6),
             Text(
               label,

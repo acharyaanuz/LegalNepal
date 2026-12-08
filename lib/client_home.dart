@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'widgets/app_notifier_builder.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
 import 'models.dart';
@@ -37,11 +37,12 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     _pageController = PageController(initialPage: 0);
     // Load data
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<LawyerProvider>().loadLawyers();
-      context.read<LawyerProvider>().loadCategories();
-      context.read<LawyerProvider>().loadSavedLawyers();
-      context.read<ConsultationProvider>().loadConsultations();
-      context.read<LegalContentProvider>().loadGuides();
+      if (!mounted) return;
+      LawyerProvider.instance.loadLawyers();
+      LawyerProvider.instance.loadCategories();
+      LawyerProvider.instance.loadSavedLawyers();
+      ConsultationProvider.instance.loadConsultations();
+      LegalContentProvider.instance.loadGuides();
     });
   }
 
@@ -136,8 +137,9 @@ class HomeDashboard extends StatelessWidget {
             backgroundColor: AppColors.primary,
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsets.only(left: 24, bottom: 16),
-              title: Consumer<AuthProvider>(
-                builder: (context, auth, _) {
+              title: AppNotifierBuilder<AuthProvider>(
+                notifier: AuthProvider.instance,
+                builder: (context, auth) {
                   final name = auth.user?.fullName.split(' ').first ?? 'User';
                   return Column(
                     mainAxisSize: MainAxisSize.min,
@@ -248,8 +250,9 @@ class HomeDashboard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Consumer<LawyerProvider>(
-                    builder: (context, provider, _) {
+                  AppNotifierBuilder<LawyerProvider>(
+                    notifier: LawyerProvider.instance,
+                    builder: (context, provider) {
                       if (provider.isLoading) {
                         return const AppLoadingIndicator(
                             message: 'Loading categories...');
@@ -301,8 +304,9 @@ class HomeDashboard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Consumer<LawyerProvider>(
-                    builder: (context, provider, _) {
+                  AppNotifierBuilder<LawyerProvider>(
+                    notifier: LawyerProvider.instance,
+                    builder: (context, provider) {
                       final topLawyers = provider.allLawyers.take(4).toList();
                       if (provider.isLoading && topLawyers.isEmpty) {
                         return const AppLoadingIndicator(
@@ -373,8 +377,9 @@ class _ClientLawyerSearchBarState extends State<_ClientLawyerSearchBar> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<LawyerProvider>(
-      builder: (context, provider, _) => AppSearchBar(
+    return AppNotifierBuilder<LawyerProvider>(
+      notifier: LawyerProvider.instance,
+      builder: (context, provider) => AppSearchBar(
         controller: _controller,
         hintText: 'Search lawyers or describe your issue...',
         onChanged: provider.setSearchQuery,
@@ -464,8 +469,6 @@ class _QuickAction {
       required this.color,
       required this.onTap});
 }
-
-
 
 class _FilterBottomSheet extends StatefulWidget {
   @override
@@ -639,7 +642,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
             child: AppPrimaryButton(
               label: 'Apply Filters',
               onPressed: () {
-                final provider = context.read<LawyerProvider>();
+                final provider = LawyerProvider.instance;
                 provider.setCategoryFilter(_selectedCategory);
                 Navigator.pop(context);
                 Navigator.pushNamed(context, '/lawyer-search');
@@ -874,8 +877,9 @@ class _LawyerDetailSheet extends StatelessWidget {
           // Actions
           Padding(
             padding: const EdgeInsets.all(20),
-            child: Consumer<LawyerProvider>(
-              builder: (context, provider, _) {
+            child: AppNotifierBuilder<LawyerProvider>(
+              notifier: LawyerProvider.instance,
+              builder: (context, provider) {
                 final isSaved = provider.isLawyerSaved(lawyer.id);
                 return Row(
                   children: [

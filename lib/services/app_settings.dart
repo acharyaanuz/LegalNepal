@@ -1,19 +1,17 @@
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class AppSettings extends ChangeNotifier {
+import 'app_change_notifier.dart';
+
+class AppSettings extends AppChangeNotifier {
+  static final AppSettings instance = AppSettings();
+
   bool notificationsEnabled = true;
   bool darkModeEnabled = false;
 
-  AppSettings() {
-    _load();
-  }
-
-  Future<void> _load() async {
+  Future<void> loadInitialSettings() async {
     final prefs = await SharedPreferences.getInstance();
     notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
     darkModeEnabled = prefs.getBool('dark_mode_enabled') ?? false;
-    notifyListeners();
   }
 
   Future<void> setNotificationsEnabled(bool enabled) async {

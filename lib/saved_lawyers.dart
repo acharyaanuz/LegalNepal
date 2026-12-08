@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'widgets/app_notifier_builder.dart';
 import 'theme.dart';
 import 'widgets/common_widgets.dart';
 import 'models.dart';
@@ -17,7 +17,8 @@ class _SavedLawyersScreenState extends State<SavedLawyersScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<LawyerProvider>().loadSavedLawyers();
+      if (!mounted) return;
+      LawyerProvider.instance.loadSavedLawyers();
     });
   }
 
@@ -28,8 +29,9 @@ class _SavedLawyersScreenState extends State<SavedLawyersScreen> {
         title: 'Saved Lawyers',
         showBackButton: true,
       ),
-      body: Consumer<LawyerProvider>(
-        builder: (context, provider, _) {
+      body: AppNotifierBuilder<LawyerProvider>(
+        notifier: LawyerProvider.instance,
+        builder: (context, provider) {
           if (provider.savedLawyers.isEmpty) {
             return AppEmptyState(
               icon: Icons.bookmark_outline,

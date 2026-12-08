@@ -1,12 +1,14 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
 import 'api_service.dart';
+import 'app_change_notifier.dart';
 
-class AuthProvider extends ChangeNotifier {
+class AuthProvider extends AppChangeNotifier {
+  static final AuthProvider instance = AuthProvider();
+
   final ApiService _api;
 
   AuthProvider({ApiService? api}) : _api = api ?? ApiService();
